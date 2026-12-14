@@ -170,6 +170,7 @@ def init_db() -> None:
             """
         )
         _ensure_sos_columns(c)
+        _ensure_rieraa_tables(c)
 
 
 def _ensure_sos_columns(c: sqlite3.Connection) -> None:
@@ -184,10 +185,33 @@ def _ensure_sos_columns(c: sqlite3.Connection) -> None:
         ("check_in_sent_at", "REAL"),
         ("reopened_at", "REAL"),
         ("reopen_reason", "TEXT"),
+        ("category", "TEXT"),
     ]
     for name, typ in alters:
         if name not in cols:
             c.execute(f"ALTER TABLE sos_queue ADD COLUMN {name} {typ}")
+
+
+def _ensure_rieraa_tables(c: sqlite3.Connection) -> None:
+    c.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS rieraa_shelter_overrides (
+          shelter_id TEXT PRIMARY KEY,
+          occupancy INTEGER,
+          status TEXT,
+          actor TEXT,
+          updated_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS rieraa_flags (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          project_id TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          ward_id TEXT,
+          created_at REAL NOT NULL
+        );
+        """
+    )
 
 
 def get_session(session_id: str) -> dict[str, Any] | None:
@@ -412,6 +436,7 @@ def log_sos_request(
     message_body: str,
     community: str | None = None,
     ward_id: str | None = None,
+    category: str | None = None,
     dedupe_window_s: float = 300.0,
 ) -> dict[str, Any]:
     """
@@ -425,6 +450,7 @@ def log_sos_request(
     message_body = str(message_body or "")[:500]
     community = str(community).strip() if community else None
     ward_id = str(ward_id).strip() if ward_id else None
+    category = str(category).strip().lower() if category else None
 
     with _conn() as c:
         existing = c.execute(
@@ -448,7 +474,7 @@ def log_sos_request(
                 """
                 UPDATE sos_queue
                 SET community=?, ward_id=?, channels=?, message_body=?,
-                    last_received_at=?, resent_count=?, updated_at=?
+                    category=?, last_received_at=?, resent_count=?, updated_at=?
                 WHERE id=?
                 """,
                 (
@@ -456,6 +482,7 @@ def log_sos_request(
                     ward_id or row.get("ward_id"),
                     merged_channels,
                     message_body,
+                    category or row.get("category"),
                     now,
                     resent_count,
                     now,
@@ -468,12 +495,12 @@ def log_sos_request(
         c.execute(
             """
             INSERT INTO sos_queue(
-              phone, community, ward_id, channels, message_body,
+              phone, community, ward_id, channels, message_body, category,
               first_received_at, last_received_at, resent_count, status,
               created_at, updated_at
-            ) VALUES(?,?,?,?,?,?,?,0,'new',?,?)
+            ) VALUES(?,?,?,?,?,?,?,?,0,'new',?,?)
             """,
-            (phone, community, ward_id, channel, message_body, now, now, now, now),
+            (phone, community, ward_id, channel, message_body, category, now, now, now, now),
         )
         new_id = int(c.execute("SELECT last_insert_rowid()").fetchone()[0])
         created = c.execute("SELECT * FROM sos_queue WHERE id=?", (new_id,)).fetchone()
@@ -1253,18 +1280,57 @@ def create_voice_outbound(
               tier TEXT,
               client_request_id TEXT,
               at_session_id TEXT,
-              created_at REAL NOT NULL
+              created_at REAL NOT NULL,
+              updated_at REAL
             )
             """
         )
-        c.execute(
-            """
-            INSERT INTO voice_outbound(
-              phone, ward_id, community, message, sector, lang, tier, client_request_id, created_at
-            ) VALUES(?,?,?,?,?,?,?,?,?)
-            """,
-            (phone, ward_id, community, message, sector, lang, tier, client_request_id, now),
-        )
+        # Older DBs may already have updated_at NOT NULL — keep insert compatible.
+        cols = {
+            str(r[1])
+            for r in c.execute("PRAGMA table_info(voice_outbound)").fetchall()
+        }
+        if "updated_at" in cols:
+            c.execute(
+                """
+                INSERT INTO voice_outbound(
+                  phone, ward_id, community, message, sector, lang, tier,
+                  client_request_id, created_at, updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    phone,
+                    ward_id,
+                    community,
+                    message,
+                    sector,
+                    lang,
+                    tier,
+                    client_request_id,
+                    now,
+                    now,
+                ),
+            )
+        else:
+            c.execute(
+                """
+                INSERT INTO voice_outbound(
+                  phone, ward_id, community, message, sector, lang, tier,
+                  client_request_id, created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    phone,
+                    ward_id,
+                    community,
+                    message,
+                    sector,
+                    lang,
+                    tier,
+                    client_request_id,
+                    now,
+                ),
+            )
         oid = int(c.execute("SELECT last_insert_rowid()").fetchone()[0])
     return {"id": oid, "client_request_id": client_request_id, "phone": phone}
 
@@ -1275,3 +1341,88 @@ def bind_voice_session(outbound_id: int, at_session_id: str) -> None:
             "UPDATE voice_outbound SET at_session_id=? WHERE id=?",
             (at_session_id, int(outbound_id)),
         )
+
+
+def list_rieraa_shelters(seed: dict[str, Any], *, ward_id: str | None = None) -> list[dict[str, Any]]:
+    rows = list(seed.get("shelters") or [])
+    with _conn() as c:
+        overrides = {
+            str(r["shelter_id"]): dict(r)
+            for r in c.execute("SELECT * FROM rieraa_shelter_overrides").fetchall()
+        }
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        if ward_id and row.get("ward_id") != ward_id:
+            continue
+        ov = overrides.get(str(row.get("id")))
+        merged = dict(row)
+        if ov:
+            if ov.get("occupancy") is not None:
+                merged["occupancy"] = ov["occupancy"]
+            if ov.get("status"):
+                merged["status"] = ov["status"]
+            cap = float(merged.get("capacity") or 1)
+            occ = float(merged.get("occupancy") or 0)
+            if occ >= cap:
+                merged["status"] = "FULL"
+            elif occ / cap >= 0.8:
+                merged["status"] = "NEAR_CAPACITY"
+        out.append(merged)
+    return out
+
+
+def update_rieraa_shelter(
+    shelter_id: str,
+    *,
+    occupancy: int | None,
+    status: str | None,
+    actor: str,
+) -> dict[str, Any] | None:
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO rieraa_shelter_overrides(shelter_id, occupancy, status, actor, updated_at)
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(shelter_id) DO UPDATE SET
+              occupancy=COALESCE(excluded.occupancy, rieraa_shelter_overrides.occupancy),
+              status=COALESCE(excluded.status, rieraa_shelter_overrides.status),
+              actor=excluded.actor,
+              updated_at=excluded.updated_at
+            """,
+            (shelter_id, occupancy, status, actor, now),
+        )
+    from services import rieraa_catalog
+
+    rows = list_rieraa_shelters(rieraa_catalog.shelters_seed())
+    return next((r for r in rows if r.get("id") == shelter_id), None)
+
+
+def add_rieraa_flag(
+    *,
+    project_id: str,
+    reason: str,
+    description: str,
+    ward_id: str | None,
+) -> dict[str, Any]:
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO rieraa_flags(project_id, reason, description, ward_id, created_at)
+            VALUES(?,?,?,?,?)
+            """,
+            (project_id, reason, description, ward_id, now),
+        )
+        fid = int(c.execute("SELECT last_insert_rowid()").fetchone()[0])
+        row = c.execute("SELECT * FROM rieraa_flags WHERE id=?", (fid,)).fetchone()
+    return dict(row)
+
+
+def list_rieraa_flags(limit: int = 40) -> list[dict[str, Any]]:
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM rieraa_flags ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
