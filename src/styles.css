@@ -132,22 +132,22 @@
    * Night-shift field desk — keep dust/teal identity, but push body/muted/risk
    * text well past WCAG AA on card surfaces (prior pass was too dim / washed).
    */
-  --background: oklch(0.17 0.02 55);
-  --foreground: oklch(0.97 0.012 85);
-  --ink: oklch(0.97 0.012 85);
-  --dust: oklch(0.26 0.022 55);
-  --card: oklch(0.23 0.024 55);
-  --card-foreground: oklch(0.97 0.012 85);
-  --popover: oklch(0.23 0.024 55);
-  --popover-foreground: oklch(0.97 0.012 85);
+  --background: oklch(0.16 0.02 55);
+  --foreground: oklch(0.99 0.008 85);
+  --ink: oklch(0.99 0.008 85);
+  --dust: oklch(0.24 0.022 55);
+  --card: oklch(0.22 0.024 55);
+  --card-foreground: oklch(0.99 0.008 85);
+  --popover: oklch(0.22 0.024 55);
+  --popover-foreground: oklch(0.99 0.008 85);
   --primary: oklch(0.82 0.09 210);
   --primary-foreground: oklch(0.14 0.03 210);
-  --secondary: oklch(0.3 0.022 55);
-  --secondary-foreground: oklch(0.96 0.012 85);
-  --muted: oklch(0.3 0.022 55);
-  --muted-foreground: oklch(0.88 0.018 80);
-  --accent: oklch(0.3 0.022 55);
-  --accent-foreground: oklch(0.96 0.012 85);
+  --secondary: oklch(0.32 0.022 55);
+  --secondary-foreground: oklch(0.98 0.01 85);
+  --muted: oklch(0.32 0.022 55);
+  --muted-foreground: oklch(0.9 0.016 80);
+  --accent: oklch(0.32 0.022 55);
+  --accent-foreground: oklch(0.98 0.01 85);
   --destructive: oklch(0.72 0.18 28);
   --destructive-foreground: oklch(0.99 0.01 28);
   --border: oklch(0.96 0.01 85 / 24%);
@@ -172,12 +172,12 @@
   --chart-3: oklch(0.74 0.11 155);
   --chart-4: oklch(0.82 0.09 85);
   --chart-5: oklch(0.72 0.14 28);
-  --sidebar: oklch(0.19 0.022 55);
-  --sidebar-foreground: oklch(0.97 0.012 85);
+  --sidebar: oklch(0.18 0.022 55);
+  --sidebar-foreground: oklch(0.99 0.008 85);
   --sidebar-primary: oklch(0.82 0.09 210);
   --sidebar-primary-foreground: oklch(0.14 0.03 210);
   --sidebar-accent: oklch(0.28 0.022 55);
-  --sidebar-accent-foreground: oklch(0.97 0.012 85);
+  --sidebar-accent-foreground: oklch(0.99 0.008 85);
   --sidebar-border: oklch(0.96 0.01 85 / 20%);
   --sidebar-ring: oklch(0.78 0.09 210);
 }
@@ -215,6 +215,11 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+  }
+
+  .dark body {
+    -webkit-font-smoothing: auto;
+    text-rendering: optimizeLegibility;
   }
 }
 
@@ -296,4 +301,176 @@
   50% {
     transform: scaleY(1);
   }
+}
+
+/*
+ * Rieraa public canvas — basin dispatch, not a SaaS dashboard.
+ * Dust grain + river wash. Stage tints. SOS pulse. Skip link.
+ */
+.rieraa-skip {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  z-index: 80;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.rieraa-skip:focus {
+  top: 1rem;
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+.rieraa-canvas {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1100px 520px at 8% -12%, oklch(0.62 0.08 210 / 0.2), transparent 58%),
+    radial-gradient(900px 440px at 100% -8%, oklch(0.78 0.09 78 / 0.18), transparent 52%),
+    var(--color-background);
+}
+
+.rieraa-canvas.rieraa-stage-during {
+  background:
+    radial-gradient(1000px 480px at 88% -18%, oklch(0.52 0.18 28 / 0.14), transparent 52%),
+    radial-gradient(800px 380px at 0% 0%, oklch(0.62 0.08 210 / 0.1), transparent 50%),
+    var(--color-background);
+}
+
+.rieraa-canvas.rieraa-stage-after {
+  background:
+    radial-gradient(1000px 500px at 0% -12%, oklch(0.55 0.11 150 / 0.16), transparent 54%),
+    radial-gradient(700px 360px at 100% 0%, oklch(0.72 0.06 85 / 0.12), transparent 50%),
+    var(--color-background);
+}
+
+.dark .rieraa-canvas {
+  background:
+    radial-gradient(1100px 520px at 8% -12%, oklch(0.45 0.08 210 / 0.28), transparent 58%),
+    radial-gradient(900px 440px at 100% -8%, oklch(0.4 0.06 78 / 0.22), transparent 52%),
+    var(--color-background);
+}
+
+.dark .rieraa-canvas.rieraa-stage-during {
+  background:
+    radial-gradient(1000px 480px at 88% -18%, oklch(0.45 0.16 28 / 0.28), transparent 52%),
+    var(--color-background);
+}
+
+.dark .rieraa-canvas.rieraa-stage-after {
+  background:
+    radial-gradient(1000px 500px at 0% -12%, oklch(0.4 0.1 150 / 0.28), transparent 54%),
+    var(--color-background);
+}
+
+.rieraa-grain {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  background-image: radial-gradient(oklch(0.32 0.04 50 / 0.22) 0.6px, transparent 0.7px);
+  background-size: 3px 3px;
+}
+
+.dark .rieraa-grain {
+  mix-blend-mode: overlay;
+  opacity: 0.28;
+}
+
+.rieraa-river {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    oklch(0.45 0.08 210),
+    oklch(0.68 0.1 85),
+    oklch(0.44 0.1 150)
+  );
+}
+
+.rieraa-basin {
+  position: relative;
+}
+
+.rieraa-basin::before {
+  content: "";
+  position: absolute;
+  inset: -18% -8% auto -8%;
+  height: 125%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 8% 78%, oklch(0.5 0.09 210 / 0.32), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 92% 88%, oklch(0.7 0.1 75 / 0.26), transparent 52%),
+    radial-gradient(ellipse 48% 36% at 48% 100%, oklch(0.38 0.07 220 / 0.22), transparent 62%);
+}
+
+.dark .rieraa-basin::before {
+  background:
+    radial-gradient(ellipse 70% 55% at 8% 78%, oklch(0.5 0.1 210 / 0.38), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 92% 88%, oklch(0.45 0.08 75 / 0.28), transparent 52%),
+    radial-gradient(ellipse 48% 36% at 48% 100%, oklch(0.32 0.07 220 / 0.3), transparent 62%);
+}
+
+.rieraa-card {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .rieraa-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 44px oklch(0.28 0.04 50 / 0.09);
+  }
+
+  .dark .rieraa-card:hover {
+    box-shadow: 0 18px 44px oklch(0.08 0.02 55 / 0.45);
+  }
+}
+
+.rieraa-sos-pulse {
+  animation: rieraa-sos-glow 2.4s ease-out infinite;
+}
+
+@keyframes rieraa-sos-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.5 0.2 28 / 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 16px oklch(0.5 0.2 28 / 0);
+  }
+}
+
+.rieraa-sos-page {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.62 0.18 28 / 0.55), transparent 55%),
+    var(--color-risk-severe);
+}
+
+@keyframes rieraa-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.rieraa-ring {
+  animation: rieraa-ring 2.8s ease-out infinite;
+}
+
+.rieraa-ring:nth-child(2) {
+  animation-delay: 0.9s;
 }
