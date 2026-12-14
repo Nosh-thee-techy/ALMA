@@ -1,0 +1,75 @@
+import type { RieraaRole, RieraaStage } from "@/lib/rieraa";
+
+export const ENGINE_ATTRIBUTIONS = [
+  {
+    id: "alma",
+    name: "ALMA",
+    job: "Dual-trigger rain + dam compound risk",
+  },
+  {
+    id: "elma",
+    name: "ELMA",
+    job: "Local policy, shelters, citizen flags",
+  },
+  {
+    id: "aetheris",
+    name: "Aetheris",
+    job: "Radar + rainfall corroboration (sandbox)",
+  },
+  {
+    id: "sign",
+    name: "Sign layer",
+    job: "Glosses, captions, avatar — not a separate app",
+  },
+] as const;
+
+const STAGE_BLURB: Record<RieraaStage, string> = {
+  before:
+    "Understand the climate signal — including when expected rains do not arrive — then prepare, and see what the county said it would build.",
+  during:
+    "The same compound-risk number as the operator desk, plus shelter occupancy and whether radar and rainfall agree. SOS is always one tap away.",
+  after:
+    "Practical recovery for your livelihood, pointers to local services, and an audit trail. Eligibility flags are not payouts.",
+};
+
+const ROLE_PREP: Record<RieraaRole, { before: string; during: string; after: string }> = {
+  trader: {
+    before: "Lift stock off the floor. Photograph inventory. Know the stall drain path.",
+    during: "Close the stall if water is rising. Move goods to a neighbour on higher ground.",
+    after: "Dry what can be saved. Log damaged stock. Ask the market committee about restocking help.",
+  },
+  farmer: {
+    before: "Bag seed and tools. Clear drains near river plots. Harvest if the 36-hour window is open.",
+    during: "Leave floodplain plots. Do not cross swollen channels.",
+    after: "Check soil crust and seed stores. Log what was lost before asking for recovery support.",
+  },
+  student: {
+    before: "Know the dry commute. Note which roads flood. Keep school contacts off the phone-only cloud.",
+    during: "Do not wade. Wait for the all-clear from teachers or county radio.",
+    after: "Return when the route is open. Tell a teacher if the classroom or latrine is still wet.",
+  },
+  pastoralist: {
+    before: "Keep herds within two hours of high ground. Know Corridor B by name, not “somewhere higher.”",
+    during: "Move now if the compound window is open. Water and forage notes travel with the alert.",
+    after: "Count animals. Use the named corridor until riverbanks dry.",
+  },
+  county: {
+    before: "See paper vs field on drainage works. Rehearse SMS fan-out. Keep the SOS queue staffed.",
+    during: "Triage SOS. Confirm or kill rumours. Watch shelter occupancy.",
+    after: "Close alerts honestly. Parametric flags are for dispatch, not money.",
+  },
+  verifier: {
+    before: "Read the frozen corroboration rule. Rainfall alone cannot open a trigger.",
+    during: "Watch radar vs rain agreement. Challenge window is sandbox/testnet.",
+    after: "Audit evidence hashes and escrow status. Nothing here moves KES.",
+  },
+};
+
+export function stageBlurb(stage: RieraaStage): string {
+  return STAGE_BLURB[stage];
+}
+
+export function roleLine(role: RieraaRole | null, stage: RieraaStage): string {
+  if (!role) return "Pick a role anytime — or skip. Guidance stays general until you do.";
+  return ROLE_PREP[role][stage];
+}
