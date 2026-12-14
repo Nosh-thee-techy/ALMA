@@ -34,6 +34,61 @@
       "status": "FULL",
       "hotline": null,
       "note": "Full. Next option is the ridge trail listed in the livestock playbook."
+    },
+    {
+      "id": "sh-kangatotha-church",
+      "name": "Kangatotha church hall",
+      "ward": "Kangatotha",
+      "ward_id": "kangatotha",
+      "capacity": 80,
+      "occupancy": 18,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "Raised floor. Hotline omitted until a real number is confirmed."
+    },
+    {
+      "id": "sh-nachukui-ridge",
+      "name": "Nachukui ridge shade",
+      "ward": "Nachukui",
+      "ward_id": "nachukui",
+      "capacity": 70,
+      "occupancy": 55,
+      "status": "NEAR_CAPACITY",
+      "hotline": null,
+      "note": "West-shore high ground. Staff triage on the county desk."
+    },
+    {
+      "id": "sh-lowarengak-school",
+      "name": "Lowarengak school block",
+      "ward": "Lowarengak",
+      "ward_id": "lowarengak",
+      "capacity": 140,
+      "occupancy": 22,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "Classrooms on the rise above the landing."
+    },
+    {
+      "id": "sh-eliye-lodge",
+      "name": "Eliye Springs high camp",
+      "ward": "Eliye Springs",
+      "ward_id": "eliye_springs",
+      "capacity": 40,
+      "occupancy": 6,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "Small camp above the springs road."
+    },
+    {
+      "id": "sh-kalam-bund",
+      "name": "Kalam garden bund shade",
+      "ward": "Kalam",
+      "ward_id": "kalam",
+      "capacity": 50,
+      "occupancy": 11,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "Above the first river rise. Seeded occupancy only."
     }
   ]
 }

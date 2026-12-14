@@ -31,6 +31,18 @@
       "roles": ["trader", "farmer", "student", "pastoralist", "county"],
       "title": "Kenya Red Cross / county disaster office",
       "body": "Use the number your county already publishes. ALMA/Rieraa will not print a placeholder as if it were real."
+    },
+    {
+      "id": "svc-county-close",
+      "roles": ["county"],
+      "title": "Close the alert honestly",
+      "body": "Mark Unconfirmed / Confirmed / False alarm on the desk. Do not leave a red banner up after the water has gone."
+    },
+    {
+      "id": "svc-verifier-audit",
+      "roles": ["verifier"],
+      "title": "Sandbox audit only",
+      "body": "Challenge window and escrow here are testnet. Rainfall alone cannot open a trigger. Nothing on this page moves KES."
     }
   ]
 }

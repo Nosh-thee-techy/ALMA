@@ -45,6 +45,26 @@
       "quorum": false,
       "challenge_window": "not_opened",
       "escrow": "none"
+    },
+    {
+      "id": "nachukui",
+      "name": "Nachukui",
+      "radar": "no",
+      "rainfall": "no",
+      "agreement": "neither",
+      "quorum": false,
+      "challenge_window": "not_opened",
+      "escrow": "none"
+    },
+    {
+      "id": "lowarengak",
+      "name": "Lowarengak",
+      "radar": "no",
+      "rainfall": "yes",
+      "agreement": "rainfall_only",
+      "quorum": false,
+      "challenge_window": "not_opened",
+      "escrow": "none"
     }
   ]
 }
