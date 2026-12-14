@@ -8,15 +8,15 @@ web
 
 ## Users
 
-**Primary / Operational:** County disaster management officers, ICPAC/CEWARN regional analysts, and NGO emergency response teams who need an instant, cross-border view of compound riverine risks between rapid field deployments.
+**Public / last-mile:** Market traders, farmers, students, pastoralists, and Deaf / hard-of-hearing people using Rieraa’s Before / During / After stages. SOS is never behind an account.
 
-**Secondary / Last-Mile:** Feature-phone-reliant pastoralists, flood-plain farmers, and Lake Turkana fishers who need localized, sector-specific survival guidance rather than raw data.
+**Operational:** County disaster officers, NGO responders (ALMA desk), and verifier / insurer roles (Aetheris sandbox audit). Optional workspace login for the desk only.
 
 ## Product Purpose
 
-ALMA (Automated Land & Moisture Action) is a dual-trigger flood early warning system for the Omo River–Lake Turkana basin. It turns upstream rainfall runoff and Gibe III dam spillway release signals into a single compound-risk picture and actionable sector playbooks, so responders and communities can act within a 24-hour arrival window rather than react to generic flood alerts.
+Rieraa is one climate-resilience platform for the Omo–Turkana basin, organized around three lifecycle stages — Before, During, and After a climatic event (or a non-event, when expected rains do not arrive).
 
-Success means operators can see compound risk clearly across the basin, and last-mile recipients get sector-specific guidance (Agriculture, Livestock, Fisheries, Health) they can act on—including over SMS/USSD when there is no internet.
+ALMA, ELMA, Aetheris, and the sign-language layer are engines *inside* those stages, not separate apps. ALMA still turns upstream rainfall and Gibe III release pressure into compound risk and last-mile playbooks. SOS stays zero-friction: web `/sos`, USSD `*384*96429#`, and dedicated voice.
 
 ## Positioning
 
@@ -42,10 +42,11 @@ Success means operators can see compound risk clearly across the basin, and last
 
 ## Brand Commitments
 
-- Name: **ALMA** — Automated Land & Moisture Action.
-- Persona: active AI Early Action Agent (not a passive monitoring dashboard brand).
-- Secondary line: Omo River – Lake Turkana flood EWS.
-- Low-bandwidth first: USSD/SMS feature-phone accessibility (`*384*96428#`) must stay front and center alongside the web dashboard.
+- Public name: **Rieraa** — Before, During, After. One climate-resilience platform.
+- Engine name: **ALMA** — Automated Land & Moisture Action (compound rain + dam risk inside the stages).
+- Persona: active Early Action — not a passive monitoring dashboard, not a donor brochure.
+- Secondary line: Omo River – Lake Turkana.
+- Low-bandwidth first: USSD/SMS feature-phone accessibility (`*384*96428#`) and ungated SOS (`*384*96429#`) stay front and center.
 
 ## Evidence on Hand
 

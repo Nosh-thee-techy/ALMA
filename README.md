@@ -1,9 +1,10 @@
-# ALMA — Automated Land & Moisture Action
+# Rieraa — Before, During, After
 
-Dual-trigger (rainfall + Gibe III dam) flood early warning for the Omo–Turkana basin.
+Climate-resilience platform for the Omo–Turkana basin. ALMA (rain + dam), ELMA (policy/shelters), and Aetheris (sandbox corroboration) live *inside* the three stages — not as separate apps.
 
-- **Website** = NGO / county / Red Cross ops desk  
-- **Farmers & pastoralists** = SMS, WhatsApp, USSD `*384*96428#`, voice (not the website)
+- **Public site** = Rieraa (`/` · `/before` · `/during` · `/after`) + **SOS with no login** (`/sos`)
+- **County desk** = `/home` (optional sign-in)
+- **Last mile** = SMS, WhatsApp, USSD, voice, sign channel
 
 ## Run locally
 
