@@ -4,6 +4,7 @@ from __future__ import annotations
 import unittest
 
 from services import rieraa_catalog
+from services.playbook_loader import get_playbook_line
 
 
 class CatalogTests(unittest.TestCase):
@@ -22,6 +23,32 @@ class CatalogTests(unittest.TestCase):
         out = rieraa_catalog.why_no_rains(outlook="Falling", rain_24h_mm=2, rain_3d_mm=4)
         self.assertEqual(out["kind"], "non_occurrence")
         self.assertTrue(out["does_not_override_tier"])
+        self.assertTrue(out.get("drought"))
+
+    def test_why_no_rains_watch_shift(self):
+        out = rieraa_catalog.why_no_rains(outlook="Rising", rain_24h_mm=20, rain_3d_mm=40)
+        self.assertEqual(out["kind"], "watch_shift")
+        self.assertIsNone(out.get("drought"))
+
+    def test_prep_trader_has_lift(self):
+        out = rieraa_catalog.prep_for_role("trader")
+        ids = [t["id"] for t in out["tasks"]]
+        self.assertIn("trader:lift", ids)
+        self.assertIn("stock", (out.get("playbook_line") or "").lower())
+
+    def test_prep_unknown_falls_to_general(self):
+        out = rieraa_catalog.prep_for_role("astronaut")
+        ids = [t["id"] for t in out["tasks"]]
+        self.assertIn("all:ussd", ids)
+
+    def test_policy_covers_more_wards(self):
+        wards = {p["ward_id"] for p in rieraa_catalog.policy_projects()["projects"]}
+        self.assertGreaterEqual(len(wards), 7)
+        self.assertIn("kalam", wards)
+
+    def test_trader_and_student_playbooks(self):
+        self.assertIn("stock", get_playbook_line("trader", "safe", "en").lower())
+        self.assertIn("books", get_playbook_line("student", "watch", "en").lower())
 
     def test_sign_gloss_for_severe(self):
         out = rieraa_catalog.sign_for_tier("severe")
