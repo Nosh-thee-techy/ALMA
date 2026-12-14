@@ -126,6 +126,66 @@
         "orm": "[Oromo] Koleraa qopheessi. Klinikii olaanaatti geessi.",
         "am": "[Amharic] የኮሌራ ዝግጁነት። ክሊኒኮችን ከፍ ያድርጉ።"
       }
+    },
+    "trader": {
+      "safe": {
+        "en": "Market floor dry. Photograph stock anyway — a dry week still needs a record.",
+        "sw": "Soko kavu. Piga picha ya bidhaa — wiki kavu bado inahitaji kumbukumbu.",
+        "trk": "[Turkana] Market dry. Photo stock.",
+        "orm": "[Oromo] Gabaa gogaa. Suuraa qabeenyaa kaasi.",
+        "am": "[Amharic] ገበያ ደረቅ ነው። የእቃ ፎቶ ያንሱ።"
+      },
+      "watch": {
+        "en": "Lift stock off the stall floor. Know the drain path. Bag what cannot get wet.",
+        "sw": "Inua bidhaa kutoka sakafu. Jua mfereji. Funga visivyoweza kulowa.",
+        "trk": "[Turkana] Lift stock. Know drain.",
+        "orm": "[Oromo] Qabeenya ol kaasi. Fuula bishaanii beeki.",
+        "am": "[Amharic] እቃ ከወለል ያንሱ። የፍሳሽ መንገድ ይወቁ።"
+      },
+      "warning": {
+        "en": "Close the stall if water is rising. Move goods to a neighbour on higher ground.",
+        "sw": "Funga duka maji yakiinuka. Hamisha bidhaa kwa jirani juu.",
+        "trk": "[Turkana] Close stall. Move goods high.",
+        "orm": "[Oromo] Duka cufi. Qabeenya olaanaatti geessi.",
+        "am": "[Amharic] ሱቁን ይዝጉ። እቃ ወደ ከፍታ ያንቀሳቅሱ።"
+      },
+      "severe": {
+        "en": "Leave the stall. Do not wait with goods in floodwater. SOS *384*96429#.",
+        "sw": "Acha duka. Usikae na bidhaa kwenye mafuriko. SOS *384*96429#.",
+        "trk": "[Turkana] Leave stall. SOS *384*96429#.",
+        "orm": "[Oromo] Duka dhiisi. SOS *384*96429#.",
+        "am": "[Amharic] ሱቁን ይተው። SOS *384*96429#።"
+      }
+    },
+    "student": {
+      "safe": {
+        "en": "Normal commute. Note which roads still flood in the rains.",
+        "sw": "Safari ya kawaida. Kumbuka barabara zinazofurika.",
+        "trk": "[Turkana] Commute normal. Know flood roads.",
+        "orm": "[Oromo] Deemsa normal. Daandii lolaa beeki.",
+        "am": "[Amharic] መደበኛ ጉዞ። የጎርፍ መንገዶችን ይወቁ።"
+      },
+      "watch": {
+        "en": "Keep books above the floor. Do not wade to school if water is rising.",
+        "sw": "Weka vitabu juu ya sakafu. Usiingie maji kwenda shule.",
+        "trk": "[Turkana] Books high. Do not wade.",
+        "orm": "[Oromo] Kitaaba ol kaasi. Bishaan hin qaxxaamurin.",
+        "am": "[Amharic] መጽሐፍት ከወለል በላይ። በውሃ ውስጥ አይሂዱ።"
+      },
+      "warning": {
+        "en": "Stay home if the road is under water. Wait for teachers or county radio.",
+        "sw": "Kaa nyumbani barabara ikiwa na maji. Subiri walimu au redio.",
+        "trk": "[Turkana] Stay home if road flooded.",
+        "orm": "[Oromo] Mana jiraa yoo daandii bishaan qabaate.",
+        "am": "[Amharic] መንገዱ ውሃ ከያዘ ቤት ይቆዩ።"
+      },
+      "severe": {
+        "en": "Do not cross channels. High ground only. SOS *384*96429# if trapped.",
+        "sw": "Usivuke mito. Mahali pa juu tu. SOS *384*96429# ukinaswa.",
+        "trk": "[Turkana] Do not cross. SOS if trapped.",
+        "orm": "[Oromo] Galaana hin qaxxaamurin. SOS.",
+        "am": "[Amharic] ጅረት አይሻገሩ። SOS *384*96429#።"
+      }
     }
   },
   "ndvi_corridors": {
