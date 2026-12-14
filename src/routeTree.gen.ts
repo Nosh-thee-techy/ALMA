@@ -10,10 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AfterRouteImport } from './routes/after'
 import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as BeforeRouteImport } from './routes/before'
 import { Route as CommunitiesRouteImport } from './routes/communities'
 import { Route as CompoundRouteImport } from './routes/compound'
 import { Route as DamRouteImport } from './routes/dam'
+import { Route as DuringRouteImport } from './routes/during'
 import { Route as HelplineRouteImport } from './routes/helpline'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
@@ -24,15 +27,26 @@ import { Route as SectorGuidanceRouteImport } from './routes/sector-guidance'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SosRouteImport } from './routes/sos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AfterRoute = AfterRouteImport.update({
+  id: '/after',
+  path: '/after',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlertsRoute = AlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BeforeRoute = BeforeRouteImport.update({
+  id: '/before',
+  path: '/before',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunitiesRoute = CommunitiesRouteImport.update({
@@ -48,6 +62,11 @@ const CompoundRoute = CompoundRouteImport.update({
 const DamRoute = DamRouteImport.update({
   id: '/dam',
   path: '/dam',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DuringRoute = DuringRouteImport.update({
+  id: '/during',
+  path: '/during',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelplineRoute = HelplineRouteImport.update({
@@ -100,13 +119,21 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SosRoute = SosRouteImport.update({
+  id: '/sos',
+  path: '/sos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
+  '/during': typeof DuringRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -117,13 +144,17 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/simulator': typeof SimulatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
+  '/during': typeof DuringRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -134,14 +165,18 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/simulator': typeof SimulatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
+  '/during': typeof DuringRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -152,15 +187,19 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/simulator': typeof SimulatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/after'
     | '/alerts'
+    | '/before'
     | '/communities'
     | '/compound'
     | '/dam'
+    | '/during'
     | '/helpline'
     | '/home'
     | '/login'
@@ -171,13 +210,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/simulator'
     | '/sitemap.xml'
+    | '/sos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/after'
     | '/alerts'
+    | '/before'
     | '/communities'
     | '/compound'
     | '/dam'
+    | '/during'
     | '/helpline'
     | '/home'
     | '/login'
@@ -188,13 +231,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/simulator'
     | '/sitemap.xml'
+    | '/sos'
   id:
     | '__root__'
     | '/'
+    | '/after'
     | '/alerts'
+    | '/before'
     | '/communities'
     | '/compound'
     | '/dam'
+    | '/during'
     | '/helpline'
     | '/home'
     | '/login'
@@ -205,14 +252,18 @@ export interface FileRouteTypes {
     | '/signup'
     | '/simulator'
     | '/sitemap.xml'
+    | '/sos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AfterRoute: typeof AfterRoute
   AlertsRoute: typeof AlertsRoute
+  BeforeRoute: typeof BeforeRoute
   CommunitiesRoute: typeof CommunitiesRoute
   CompoundRoute: typeof CompoundRoute
   DamRoute: typeof DamRoute
+  DuringRoute: typeof DuringRoute
   HelplineRoute: typeof HelplineRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
@@ -223,6 +274,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SimulatorRoute: typeof SimulatorRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SosRoute: typeof SosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -234,11 +286,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/after': {
+      id: '/after'
+      path: '/after'
+      fullPath: '/after'
+      preLoaderRoute: typeof AfterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/alerts': {
       id: '/alerts'
       path: '/alerts'
       fullPath: '/alerts'
       preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/before': {
+      id: '/before'
+      path: '/before'
+      fullPath: '/before'
+      preLoaderRoute: typeof BeforeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/communities': {
@@ -260,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/dam'
       fullPath: '/dam'
       preLoaderRoute: typeof DamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/during': {
+      id: '/during'
+      path: '/during'
+      fullPath: '/during'
+      preLoaderRoute: typeof DuringRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/helpline': {
@@ -332,15 +405,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sos': {
+      id: '/sos'
+      path: '/sos'
+      fullPath: '/sos'
+      preLoaderRoute: typeof SosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AfterRoute: AfterRoute,
   AlertsRoute: AlertsRoute,
+  BeforeRoute: BeforeRoute,
   CommunitiesRoute: CommunitiesRoute,
   CompoundRoute: CompoundRoute,
   DamRoute: DamRoute,
+  DuringRoute: DuringRoute,
   HelplineRoute: HelplineRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
@@ -351,6 +434,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SimulatorRoute: SimulatorRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SosRoute: SosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
