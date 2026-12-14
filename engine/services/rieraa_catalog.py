@@ -154,6 +154,46 @@ def prep_for_role(role: str | None) -> dict[str, Any]:
     }
 
 
+def nearest_shelter(ward_id: str | None) -> dict[str, Any] | None:
+    from services import session_store
+
+    rows = session_store.list_rieraa_shelters(shelters_seed(), ward_id=ward_id)
+    if not rows:
+        rows = session_store.list_rieraa_shelters(shelters_seed())
+    openish = [r for r in rows if str(r.get("status") or "").upper() != "FULL"]
+    pool = openish or rows
+    if not pool:
+        return None
+    pool.sort(
+        key=lambda r: float(r.get("occupancy") or 0) / max(float(r.get("capacity") or 1), 1)
+    )
+    pick = dict(pool[0])
+    pick["honesty"] = shelters_seed().get("honesty")
+    return pick
+
+
+def demo_eligibility(
+    *,
+    overlap_hours: float,
+    compound_active: bool,
+    tier: str | None,
+) -> dict[str, Any]:
+    from services.recovery_eligibility import resolve_parametric_flag
+
+    hours = float(overlap_hours or 0) if compound_active else 0.0
+    audit = resolve_parametric_flag(
+        presence_verified=False,
+        region_hazard_hours=hours,
+        pre_event_log_active=False,
+        hazard_level=tier,
+    )
+    audit["honesty"] = (
+        "Public preview cannot verify presence or a pre-event log. "
+        "Flag is for dispatch only — not a payout."
+    )
+    return audit
+
+
 def sign_for_tier(tier: str) -> dict[str, Any]:
     blob = sign_glosses()
     key = (tier or "watch").lower()

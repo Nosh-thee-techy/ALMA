@@ -104,8 +104,7 @@ def aetheris_status(ward_id: str | None = None):
     blob = rieraa_catalog.aetheris_agreement()
     zones = blob.get("zones") or []
     if ward_id:
-        hit = [z for z in zones if z.get("id") == ward_id]
-        zones = hit or zones
+        zones = [z for z in zones if z.get("id") == ward_id]
     return {
         "ok": True,
         "sandbox": True,
@@ -128,6 +127,51 @@ def sign_layer(tier: str = "watch"):
 @router.get("/api/rieraa/prep")
 def prep(role: str | None = None):
     return rieraa_catalog.prep_for_role(role)
+
+
+@router.get("/api/rieraa/nearest-shelter")
+def nearest_shelter(ward_id: str | None = None):
+    row = rieraa_catalog.nearest_shelter(ward_id)
+    return {
+        "ok": bool(row),
+        "shelter": row,
+        "honesty": (row or {}).get("honesty")
+        or "Seeded ELMA-style occupancy — not a live Red Cross feed.",
+        "data_quality": "seeded_demo",
+    }
+
+
+@router.get("/api/rieraa/audit")
+def audit():
+    blob = rieraa_catalog.aetheris_agreement()
+    flags = session_store.list_rieraa_flags()
+    return {
+        "ok": True,
+        "flags": flags,
+        "aetheris": {
+            "sandbox": True,
+            "not_payment": True,
+            "rule": blob.get("rule"),
+            "pre_season": blob.get("pre_season"),
+            "honesty": blob.get("honesty"),
+        },
+        "alerts_note": "Alert verification (Unconfirmed / Confirmed / False alarm) lives on the county desk.",
+        "data_quality": "seeded_demo",
+    }
+
+
+@router.get("/api/rieraa/eligibility-preview")
+def eligibility_preview():
+    from services.live_signals import get_live_signals
+
+    live = get_live_signals()
+    risk = live.get("risk") or {}
+    audit = rieraa_catalog.demo_eligibility(
+        overlap_hours=float(risk.get("overlap_hours") or 0),
+        compound_active=bool(risk.get("compound_active")),
+        tier=str(risk.get("tier") or "watch"),
+    )
+    return {"ok": True, **audit}
 
 
 @router.get("/api/rieraa/recovery-services")
