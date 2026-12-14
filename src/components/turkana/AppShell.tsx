@@ -41,6 +41,8 @@ import { cn } from "@/lib/utils";
 const SIDEBAR_COLLAPSE_KEY = "alma_sidebar_collapsed";
 
 const nav = [
+  { to: "/", label: "Rieraa", hint: "Public Before / During / After", icon: Layers },
+  { to: "/sos", label: "SOS", hint: "Never behind login", icon: MessageSquareWarning },
   { to: "/home", label: "Home", hint: "Green / yellow / red + actions", icon: LayoutDashboard },
   { to: "/dam", label: "Dam", hint: "Gibe III metrics + charts", icon: Dam },
   { to: "/rain", label: "Rain", hint: "Upstream rainfall", icon: CloudRain },
@@ -130,8 +132,8 @@ function BrandBlock({ collapsed = false }: { collapsed?: boolean }) {
     <div className="flex items-center gap-3">
       <AlmaLogo className="h-11 w-11 rounded-lg object-cover shadow-sm" />
       <div className="min-w-0">
-        <p className="truncate text-base font-bold leading-none">ALMA</p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">Early Action · Omo–Turkana</p>
+        <p className="truncate text-base font-bold leading-none">Rieraa desk</p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">ALMA · Omo–Turkana</p>
       </div>
     </div>
   );

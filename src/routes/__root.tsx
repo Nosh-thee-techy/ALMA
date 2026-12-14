@@ -15,6 +15,7 @@ import { isFarmerAppHost } from "@/lib/farmer-app";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
+import { RieraaProvider } from "@/lib/rieraa";
 import { THEME_BOOT_SCRIPT, ThemeProvider } from "@/lib/theme";
 
 function NotFoundComponent() {
@@ -79,14 +80,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ALMA — Omo–Turkana early action" },
+      { title: "Rieraa — Before, During, After" },
       {
         name: "description",
         content:
-          "Operator desk for NGO and county teams: Gibe III dam metrics, upstream rain, and clear next actions for the Omo–Turkana basin.",
+          "Climate-resilience platform for the Omo–Turkana basin. SOS without sign-up. ALMA risk, ELMA policy, Aetheris sandbox.",
       },
-      { name: "author", content: "ALMA" },
-      { property: "og:title", content: "ALMA — Omo–Turkana early action" },
+      { name: "author", content: "Rieraa" },
+      { property: "og:title", content: "Rieraa — Before, During, After" },
       { property: "og:type", content: "website" },
     ],
     links: [
@@ -127,7 +128,7 @@ function FarmerHostGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isFarmerAppHost()) return;
-    if (pathname !== "/") {
+    if (pathname !== "/" && pathname !== "/sos") {
       void navigate({ to: "/" });
     }
   }, [pathname, navigate]);
@@ -142,10 +143,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <FarmerHostGate>
-            <Outlet />
-          </FarmerHostGate>
-          <Toaster />
+          <RieraaProvider>
+            <FarmerHostGate>
+              <Outlet />
+            </FarmerHostGate>
+            <Toaster />
+          </RieraaProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

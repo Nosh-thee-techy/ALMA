@@ -1,20 +1,20 @@
-// Public landing — operator desk entry. Farmers use after.localhost / USSD / voice.
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FarmerAfterApp } from "@/components/turkana/FarmerAfterApp";
-import { AlmaLogo } from "@/components/turkana/AlmaLogo";
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
+import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { RieraaShell } from "@/components/rieraa/RieraaShell";
 import { isFarmerAppHost } from "@/lib/farmer-app";
+import { RIERAA_STAGES, useRieraa } from "@/lib/rieraa";
+import { ENGINE_ATTRIBUTIONS } from "@/lib/rieraa-copy";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ALMA — Early Action for Omo–Turkana" },
+      { title: "Rieraa — Before, During, After" },
       {
         name: "description",
         content:
-          "ALMA helps NGO and county teams see Gibe III dam status, upstream rain, and clear next actions for flood early warning.",
+          "One climate-resilience platform for the Omo–Turkana basin. SOS without sign-up. Before, during, and after a climatic event.",
       },
     ],
   }),
@@ -22,109 +22,99 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingOrFarmer() {
-  const [ready, setReady] = useState(false);
   const [farmer, setFarmer] = useState(false);
 
   useEffect(() => {
     setFarmer(isFarmerAppHost());
-    setReady(true);
   }, []);
 
-  if (!ready) {
-    return <div className="min-h-dvh bg-background" />;
-  }
   if (farmer) return <FarmerAfterApp />;
-  return <LandingPage />;
+  return (
+    <RieraaShell engines={["alma", "elma", "aetheris", "sign"]}>
+      <HomeBody />
+    </RieraaShell>
+  );
 }
 
-function LandingPage() {
-  const { session } = useAuth();
+function HomeBody() {
+  const { role, wardName, skipRole } = useRieraa();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-        <div className="flex items-center gap-3">
-          <AlmaLogo className="h-11 w-11 rounded-xl object-cover shadow-sm" />
-          <div>
-            <p className="text-lg font-bold leading-none">ALMA</p>
-            <p className="mt-1 text-xs text-muted-foreground">Automated Land & Moisture Action</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          {session ? (
-            <Button asChild className="bg-act font-bold text-act-foreground hover:bg-act/90">
-              <Link to="/home">Open desk</Link>
-            </Button>
-          ) : (
-            <>
-              <Button asChild variant="outline" className="font-bold">
-                <Link to="/login">Sign in</Link>
-              </Button>
-              <Button asChild className="bg-act font-bold text-act-foreground hover:bg-act/90">
-                <Link to="/signup">Create workspace</Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pt-14">
-        <p className="text-sm font-bold text-primary">For NGO & county response teams</p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-          See the dam. See the rain. Know what to do next.
+    <div className="space-y-16">
+      <section className="rieraa-basin pb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.32em] text-primary">Omo River · Lake Turkana</p>
+        <h1 className="mt-5 max-w-4xl text-5xl font-bold leading-[0.92] tracking-tight sm:text-7xl lg:text-8xl">
+          Before the water.
+          <span className="mt-2 block text-primary">During the collision.</span>
+          <span className="mt-2 block">After you go home.</span>
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          ALMA is the Early Action desk for the Omo–Turkana basin. It turns Gibe III status and
-          upstream rainfall into a simple green / yellow / red picture — then sector playbooks and
-          SMS warnings. Farmers use the After phone app, USSD, and voice — not this desk.
+        <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+          One platform for the basin. ALMA watches rain against the dam. ELMA shows shelters and county
+          paper versus field. Aetheris says whether radar and rainfall agree — sandbox, never a payout.
+          Sign rides along as a channel, not a separate app.
         </p>
+        <p className="mt-5 text-sm font-medium">
+          You are in <strong>{wardName}</strong>
+          {role ? `. Role: ${role}.` : ". Role skipped — tap a pill anytime."}{" "}
+          {!role ? (
+            <button type="button" onClick={skipRole} className="font-bold text-primary underline underline-offset-4">
+              Stay skipped
+            </button>
+          ) : null}
+        </p>
+      </section>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button
-            asChild
-            size="lg"
-            className="bg-act font-bold text-act-foreground hover:bg-act/90"
+      <section className="grid gap-3 md:grid-cols-3">
+        {RIERAA_STAGES.map((s, i) => (
+          <Link
+            key={s.id}
+            to={`/${s.id}` as "/before" | "/during" | "/after"}
+            className="rieraa-card group rounded-3xl border border-border/80 bg-card/90 p-6 sm:p-7"
           >
-            <Link to="/signup">Create your org workspace</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="font-bold">
-            <Link to="/login">I already have an account</Link>
-          </Button>
-        </div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-muted-foreground">
+              {String(i + 1).padStart(2, "0")} · {s.label}
+            </p>
+            <h2 className="mt-4 text-2xl font-bold tracking-tight group-hover:text-primary sm:text-3xl">{s.beat}</h2>
+            <p className="mt-6 text-sm font-bold text-primary">Open this stage →</p>
+          </Link>
+        ))}
+      </section>
 
-        <ul className="mt-12 grid gap-4 sm:grid-cols-3">
-          <li className="rounded-2xl border border-border bg-card p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">1</p>
-            <h2 className="mt-2 font-bold">Dam status</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Current Gibe III fill, release, and spillway — metrics first, not noise.
-            </p>
-          </li>
-          <li className="rounded-2xl border border-border bg-card p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">2</p>
-            <h2 className="mt-2 font-bold">Rain status</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Upstream catchment rain and soil saturation in plain language.
-            </p>
-          </li>
-          <li className="rounded-2xl border border-border bg-card p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">3</p>
-            <h2 className="mt-2 font-bold">Act when red</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              When both rise together, ALMA shows Compound Risk and the next actions first.
-            </p>
-          </li>
+      <section className="relative overflow-hidden rounded-[2rem] bg-foreground px-6 py-10 text-background sm:px-12 sm:py-14">
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-risk-severe/50 blur-2xl"
+          aria-hidden
+        />
+        <p className="text-xs font-bold uppercase tracking-[0.28em] text-background/55">Zero-friction SOS</p>
+        <h2 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-5xl">
+          Emergency help is never behind an account.
+        </h2>
+        <p className="mt-4 max-w-lg text-base leading-relaxed text-background/75 sm:text-lg">
+          The red SOS control is on every public screen. Dedicated USSD *384*96429# and voice still work
+          when the website does not.
+        </p>
+        <Link
+          to="/sos"
+          className="rieraa-sos-pulse mt-8 inline-flex rounded-full bg-risk-severe px-7 py-3.5 text-sm font-bold text-risk-severe-foreground"
+        >
+          Open SOS now
+        </Link>
+      </section>
+
+      <section>
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Attributions</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {ENGINE_ATTRIBUTIONS.map((e) => (
+            <li key={e.id} className="rounded-2xl border border-border/80 bg-card/70 px-5 py-5">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary">{e.name}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{e.job}</p>
+            </li>
+          ))}
         </ul>
-
-        <div className="mt-10 rounded-2xl bg-dust px-5 py-4 text-sm">
-          <p className="font-bold">Farmers and fishers do not use this website.</p>
-          <p className="mt-1 text-muted-foreground">
-            Last-mile guidance is on feature phones via USSD{" "}
-            <strong className="text-foreground">*384*96428#</strong> and SMS. This site is the
-            operator desk only.
-          </p>
+        <div className="mt-5">
+          <HonestyNote>Seeds and sandbox — not live government or satellite feeds until those are wired.</HonestyNote>
         </div>
-      </main>
+      </section>
     </div>
   );
 }
