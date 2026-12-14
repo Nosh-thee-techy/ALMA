@@ -63,6 +63,14 @@ class ChecklistBranchTests(unittest.TestCase):
         self.assertIn("bank", tasks)
         self.assertTrue(any(i.get("sector") == "fisheries" for i in items))
 
+    def test_trader_and_student_after_tasks(self):
+        trader = self._base(sector_roles=["trader"], event_phase="post_risk")
+        student = self._base(sector_roles=["student"], event_phase="post_risk")
+        trader_tasks = " ".join(i["task"].lower() for i in trader)
+        student_tasks = " ".join(i["task"].lower() for i in student)
+        self.assertIn("stock", trader_tasks)
+        self.assertIn("teacher", student_tasks)
+
     def test_tasks_sms_clipped(self):
         items = self._base(fishery_types=["boats"], sector_roles=["fisher"])
         for item in items:

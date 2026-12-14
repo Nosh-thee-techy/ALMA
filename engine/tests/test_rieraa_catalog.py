@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import unittest
 
-from services import rieraa_catalog
+from services import rieraa_catalog, session_store
 from services.playbook_loader import get_playbook_line
+from services.ussd_locale import localize_action, main_menu
 
 
 class CatalogTests(unittest.TestCase):
@@ -53,6 +54,34 @@ class CatalogTests(unittest.TestCase):
     def test_sign_gloss_for_severe(self):
         out = rieraa_catalog.sign_for_tier("severe")
         self.assertIn("MOVE", out["gloss"])
+
+    def test_nearest_shelter_prefers_open(self):
+        session_store.init_db()
+        row = rieraa_catalog.nearest_shelter("kalokol")
+        self.assertIsNotNone(row)
+        self.assertEqual(row["ward_id"], "kalokol")
+        self.assertNotEqual(str(row.get("status") or "").upper(), "FULL")
+
+    def test_eligibility_preview_is_not_payment(self):
+        out = rieraa_catalog.demo_eligibility(
+            overlap_hours=2, compound_active=False, tier="watch"
+        )
+        self.assertFalse(out["recovery_eligibility_flag"])
+        self.assertTrue(out["not_payment"])
+        self.assertIn("presence_not_verified", out["deny_reasons"])
+
+    def test_ussd_risk_names_shelter_and_sos(self):
+        text = localize_action(
+            "en",
+            "risk",
+            {"ward": "Kalokol", "tier": "watch", "shelter": "Kalokol primary", "why": ""},
+        )
+        self.assertIn("Kalokol primary", text)
+        self.assertIn("96429", text)
+        self.assertLessEqual(len(text), 160)
+
+    def test_ussd_menu_says_rieraa(self):
+        self.assertIn("Rieraa", main_menu("en"))
 
 
 if __name__ == "__main__":
