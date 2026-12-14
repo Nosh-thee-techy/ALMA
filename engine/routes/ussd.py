@@ -133,19 +133,32 @@ def _con(text: str) -> PlainTextResponse:
 def _finish_risk(phone: str, session_id: str, lang: str, ward_id: str) -> PlainTextResponse:
     live = _live_fast()
     props = ward_props(ward_id) or {"name": ward_id, "sector_default": "pastoralist"}
-    # Optional short "why" from climatic cascade — keep USSD under length limits
     why = ""
+    shelter_name = ""
     try:
-        from services import climatic_impact as ci
+        from services import rieraa_catalog
         from services import live_signals as ls
 
         cached = ls._CACHE.get("data") or {}  # noqa: SLF001 — USSD must stay cache-only
-        state = cached.get("climatic_state") or "flood_rain"
-        why = ci.sms_why_clause(str(state), "crops")
+        rain = cached.get("rain") or {}
+        forecast = ((cached.get("catchments") or {}).get("downstream") or {}).get("forecast_rainfall") or {}
+        outlook = str(
+            ((cached.get("risk_outlook") or {}).get("downstream_flood")) or "Stable"
+        )
+        arrival = rieraa_catalog.why_no_rains(
+            outlook=outlook,
+            rain_24h_mm=float(rain.get("rain_24h_mm") or live.get("rain_mm") or 0),
+            rain_3d_mm=float(forecast.get("next3_day") or 0),
+        )
+        if arrival.get("kind") == "non_occurrence":
+            why = "Rains not arrived — not flood all-clear."
+        sh = rieraa_catalog.nearest_shelter(ward_id)
+        if sh:
+            shelter_name = str(sh.get("name") or "")[:28]
     except Exception:
-        why = ""
+        why = why or ""
     session_store.log_action(
-        phone, ward_id, "risk_check", {"live": live, "ward": props.get("name"), "why": why}
+        phone, ward_id, "risk_check", {"live": live, "ward": props.get("name"), "why": why, "shelter": shelter_name}
     )
     session_store.clear_session(session_id)
     return _end(
@@ -159,6 +172,7 @@ def _finish_risk(phone: str, session_id: str, lang: str, ward_id: str) -> PlainT
             "sector": props.get("sector_default", "pastoralist"),
             "data_quality": live["data_quality"],
             "why": why,
+            "shelter": shelter_name,
         },
     )
 
@@ -475,7 +489,7 @@ def _handle_step(
     if state == "ready_sector":
         from services import farmer_readiness as fr
 
-        if choice not in ("1", "2", "3"):
+        if choice not in ("1", "2", "3", "4", "5"):
             return _con(ussd_locale.readiness_sector_menu(lang))
         if choice == "1":
             session_store.save_session(session_id, phone, "ready_crop", payload)
@@ -707,7 +721,7 @@ async def ussd_webhook(
             if action == "7":
                 from services import farmer_readiness as fr
 
-                if rest and rest[0] in ("1", "2", "3"):
+                if rest and rest[0] in ("1", "2", "3", "4", "5"):
                     if fr.ussd_readiness(phoneNumber, lang).get("need_register"):
                         if rest[0] == "1":
                             rest = rest[1:]

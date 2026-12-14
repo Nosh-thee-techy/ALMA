@@ -35,7 +35,7 @@ def _clip(text: str, limit: int = USSD_MAX_CHARS) -> str:
 
 def language_menu() -> str:
     return (
-        "CON ALMA - Choose language:\n"
+        "CON Rieraa - language:\n"
         "1. English\n"
         "2. Kiswahili\n"
         "3. Turkana\n"
@@ -47,7 +47,7 @@ def language_menu() -> str:
 def main_menu(lang: str) -> str:
     menus = {
         "en": (
-            "CON ALMA Early Action\n"
+            "CON Rieraa\n"
             "1. Flood risk now\n"
             "2. Confirm evacuation\n"
             "3. Report river\n"
@@ -57,7 +57,7 @@ def main_menu(lang: str) -> str:
             "7. After (readiness)"
         ),
         "sw": (
-            "CON ALMA Hatua ya Mapema\n"
+            "CON Rieraa\n"
             "1. Hatari ya mafuriko\n"
             "2. Thibitisha kuhama\n"
             "3. Ripoti ya mto\n"
@@ -67,7 +67,7 @@ def main_menu(lang: str) -> str:
             "7. Baada (readiness)"
         ),
         "trk": (
-            "CON ALMA Early Action\n"
+            "CON Rieraa\n"
             "1. Flood risk now\n"
             "2. Confirm move herds\n"
             "3. Report river\n"
@@ -77,7 +77,7 @@ def main_menu(lang: str) -> str:
             "7. After"
         ),
         "orm": (
-            "CON ALMA Early Action\n"
+            "CON Rieraa\n"
             "1. Balaa lolaa\n"
             "2. Mirkanessuu socho'insa\n"
             "3. Gabaasa laga\n"
@@ -87,7 +87,7 @@ def main_menu(lang: str) -> str:
             "7. Booda"
         ),
         "am": (
-            "CON ALMA early action\n"
+            "CON Rieraa\n"
             "1. Flood risk now\n"
             "2. Confirm herd move\n"
             "3. Report river\n"
@@ -228,11 +228,11 @@ def cancelled(lang: str) -> str:
 
 def readiness_sector_menu(lang: str) -> str:
     lines = {
-        "en": "CON After. Who are you?\n1. Farmer\n2. Herder\n3. Fisher",
-        "sw": "CON Baada. Wewe ni nani?\n1. Mkulima\n2. Mfugaji\n3. Mvuvi",
-        "trk": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher",
-        "orm": "CON Booda. Eenya?\n1. Qonnaa\n2. Tiksee\n3. Qaadduu",
-        "am": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher",
+        "en": "CON After. Who?\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
+        "sw": "CON Baada. Wewe?\n1. Mkulima\n2. Mfugaji\n3. Mvuvi\n4. Mfanya biashara\n5. Mwanafunzi",
+        "trk": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
+        "orm": "CON Booda. Eenya?\n1. Qonnaa\n2. Tiksee\n3. Qaadduu\n4. Daldalaa\n5. Barataa",
+        "am": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
     }
     return lines.get(lang) or lines["en"]
 
@@ -309,27 +309,19 @@ def localize_action(lang: str, kind: str, facts: dict[str, Any]) -> str:
 
     if kind == "risk":
         why = str(facts.get("why") or "").strip()
-        # Prefer short why clause when present; stay under USSD limit
+        shelter = str(facts.get("shelter") or "").strip()
+        short_why = ""
         if why:
             short_why = why.replace("Reason: ", "")
-            if len(short_why) > 48:
-                short_why = short_why[:45].rstrip() + "…"
-            templates = {
-                "en": f"{ward}: flood {tier}. {short_why} Dial *384*96428#",
-                "sw": f"{ward}: mafuriko {tier}. {short_why} *384*96428#",
-                "trk": f"{ward}: flood {tier}. {short_why} *384*96428#",
-                "orm": f"{ward}: balaa {tier}. {short_why} *384*96428#",
-                "am": f"{ward}: flood {tier}. {short_why} *384*96428#",
-            }
-        else:
-            templates = {
-                "en": f"{ward}: flood {tier}. Move to high ground if water rises. *384*96428#",
-                "sw": f"{ward}: mafuriko {tier}. Nenda mahali pa juu. *384*96428#",
-                "trk": f"{ward}: flood {tier}. Go high ground. *384*96428#",
-                "orm": f"{ward}: balaa {tier}. Gara olaanaatti. *384*96428#",
-                "am": f"{ward}: flood {tier}. Go high ground. *384*96428#",
-            }
-        return _clip(templates.get(lang) or templates["en"])
+            if len(short_why) > 40:
+                short_why = short_why[:37].rstrip() + "…"
+        bits = [f"{ward}: flood {tier}."]
+        if short_why:
+            bits.append(short_why)
+        if shelter:
+            bits.append(f"Shelter {shelter}.")
+        bits.append("SOS *384*96429#")
+        return _clip(" ".join(bits))
 
     if kind == "evac":
         corr = facts.get("corridor") or {}
@@ -392,4 +384,4 @@ def localize_action(lang: str, kind: str, facts: dict[str, Any]) -> str:
         }
         return _clip(templates.get(lang) or templates["en"])
 
-    return _clip(f"ALMA OK.")
+    return _clip("Rieraa OK.")

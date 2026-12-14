@@ -21,7 +21,7 @@ from services import recovery_eligibility as recovery_elig
 from services import readiness_score
 from services import session_store
 
-SECTOR_ROLES = ("farmer", "herder", "fisher")
+SECTOR_ROLES = ("farmer", "herder", "fisher", "trader", "student")
 SECTOR_EXTRAS: dict[str, dict[str, list[tuple[str, str]]]] = {
     "farmer": {
         "before": [
@@ -52,6 +52,26 @@ SECTOR_EXTRAS: dict[str, dict[str, list[tuple[str, str]]]] = {
         "after": [
             ("fisher:check", "Check boats and nets before launching."),
             ("fisher:bank2", "Avoid unstable banks after the surge."),
+        ],
+    },
+    "trader": {
+        "before": [
+            ("trader:lift", "Lift stock off the stall floor."),
+            ("trader:photo", "Photograph inventory before water — or a dry stall week."),
+        ],
+        "after": [
+            ("trader:dry", "Dry what can be saved. Do not sell wet grain as good."),
+            ("trader:log", "Log damaged stock with the market committee — not this screen."),
+        ],
+    },
+    "student": {
+        "before": [
+            ("student:route", "Name the dry commute — which roads flood."),
+            ("student:bag", "Keep books above floor level."),
+        ],
+        "after": [
+            ("student:return", "Return when a teacher or county radio says the route is open."),
+            ("student:tell", "Tell a teacher if the classroom or latrine is still wet."),
         ],
     },
 }
@@ -723,11 +743,15 @@ def ussd_register_minimal(phone: str, crop_code: str) -> dict[str, Any]:
 
 
 def ussd_register_sector(phone: str, sector_code: str, community: str = "Kalokol") -> dict[str, Any]:
-    """USSD After role pick: 1 farmer (then crops), 2 herder, 3 fisher."""
+    """USSD After role pick: 1 farmer (then crops), 2 herder, 3 fisher, 4 trader, 5 student."""
     if sector_code == "2":
         return register_farmer(phone, "0000", community, [], ["cattle"], [], ["herder"])
     if sector_code == "3":
         return register_farmer(phone, "0000", community, [], [], ["boats"], ["fisher"])
+    if sector_code == "4":
+        return register_farmer(phone, "0000", community, [], [], [], ["trader"])
+    if sector_code == "5":
+        return register_farmer(phone, "0000", community, [], [], [], ["student"])
     return {"ok": False, "need_crop": True, "sector": "farmer"}
 
 
