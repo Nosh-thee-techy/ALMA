@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
 import { RieraaShell } from "@/components/rieraa/RieraaShell";
 import { SignLayer } from "@/components/rieraa/SignLayer";
+import { VerificationAudit } from "@/components/rieraa/VerificationAudit";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { useRieraa } from "@/lib/rieraa";
 import { roleLine, stageBlurb } from "@/lib/rieraa-copy";
@@ -19,13 +20,17 @@ export const Route = createFileRoute("/after")({
 });
 
 type Service = { id: string; title: string; body: string };
-type Zone = { name: string; challenge_window: string; escrow: string; agreement: string };
 
 function AfterBody() {
-  const { role, wardId, signOn } = useRieraa();
+  const { role, signOn } = useRieraa();
   const [services, setServices] = useState<Service[]>([]);
-  const [zone, setZone] = useState<Zone | null>(null);
   const [honesty, setHonesty] = useState("");
+  const [flags, setFlags] = useState<Array<Record<string, string>>>([]);
+  const [alertsNote, setAlertsNote] = useState(
+    "Alert verification (Unconfirmed / Confirmed / False alarm) lives on the county desk.",
+  );
+  const [aetherisNote, setAetherisNote] = useState("Aetheris challenge/escrow is sandbox / testnet.");
+  const [eligibility, setEligibility] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     const q = role ? `?role=${encodeURIComponent(role)}` : "";
@@ -36,17 +41,24 @@ function AfterBody() {
         if (j.honesty) setHonesty(j.honesty);
       })
       .catch(() => setServices([]));
-    fetch(`${engineBaseUrl()}/api/aetheris/status?ward_id=${encodeURIComponent(wardId)}`)
+    fetch(`${engineBaseUrl()}/api/rieraa/audit`)
       .then((r) => r.json())
-      .then((j) => setZone((j.zones || [])[0] || null))
-      .catch(() => setZone(null));
-  }, [role, wardId]);
+      .then((j) => {
+        setFlags(j.flags || []);
+        if (j.alerts_note) setAlertsNote(j.alerts_note);
+        if (j.aetheris?.honesty) setAetherisNote(j.aetheris.honesty);
+      })
+      .catch(() => setFlags([]));
+    fetch(`${engineBaseUrl()}/api/rieraa/eligibility-preview`)
+      .then((r) => r.json())
+      .then(setEligibility)
+      .catch(() => setEligibility(null));
+  }, [role]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-16">
       <header className="rieraa-basin max-w-3xl pb-4">
-        <p className="text-xs font-bold uppercase tracking-[0.28em] text-act">After the event</p>
-        <h1 className="mt-3 text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
+        <h1 className="text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
           Go home. Then prove what happened.
         </h1>
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{stageBlurb("after")}</p>
@@ -55,36 +67,31 @@ function AfterBody() {
 
       <SignLayer tier="watch" visible={signOn} />
 
-      <section className="grid gap-4 md:grid-cols-2">
-        {services.map((s, i) => (
-          <article key={s.id} className="rieraa-card rounded-[1.75rem] border border-border/80 bg-card/90 p-6 sm:p-7">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-act">
-              {String(i + 1).padStart(2, "0")}
-            </p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">{s.title}</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
-          </article>
-        ))}
+      <section>
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What to do next</h2>
+        {services.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            No recovery pointers for this role yet — pick a role, or skip for the general county line.
+          </p>
+        ) : (
+          <ul className="mt-6 space-y-6">
+            {services.map((s) => (
+              <li key={s.id} className="max-w-2xl">
+                <h3 className="text-xl font-bold tracking-tight">{s.title}</h3>
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground">{s.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {honesty ? <HonestyNote className="mt-6">{honesty}</HonestyNote> : null}
       </section>
-      {honesty ? <HonestyNote>{honesty}</HonestyNote> : null}
 
-      <section className="rounded-[2rem] border border-border/80 bg-card/90 p-6 sm:p-10">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">
-          ALMA verification · Aetheris sandbox
-        </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight">Audit, not a payout</h2>
-        <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <li>Alerts stay Unconfirmed / Confirmed / False alarm on the county desk.</li>
-          <li>Readiness scores are operational (40 / 35 / 25) — never credit.</li>
-          <li>Parametric eligibility is a Boolean flag for dispatch. Not money. Not insurance.</li>
-          {zone ? (
-            <li>
-              {zone.name}: {zone.agreement.replaceAll("_", " ")} · challenge {zone.challenge_window.replaceAll("_", " ")}{" "}
-              · escrow {zone.escrow.replaceAll("_", " ")} (testnet / sandbox).
-            </li>
-          ) : null}
-        </ul>
-      </section>
+      <VerificationAudit
+        flags={flags}
+        eligibility={eligibility}
+        aetherisNote={aetherisNote}
+        alertsNote={alertsNote}
+      />
     </div>
   );
 }
