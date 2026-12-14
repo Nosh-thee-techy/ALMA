@@ -18,9 +18,11 @@ import { cn } from "@/lib/utils";
 export function RieraaShell({
   children,
   engines,
+  landing = false,
 }: {
   children: ReactNode;
   engines?: string[];
+  landing?: boolean;
 }) {
   const { role, skippedRole, skipRole, setRole, stage, setStage, channel, setChannel, wardId, setWardId, wardName } =
     useRieraa();
@@ -51,27 +53,31 @@ export function RieraaShell({
             </span>
           </Link>
 
-          <label className="ml-auto hidden min-w-[10rem] sm:block">
-            <span className="sr-only">Ward</span>
-            <select
-              value={wardId}
-              onChange={(e) => setWardId(e.target.value)}
-              className="w-full rounded-full border border-border bg-card/80 px-3 py-1.5 text-sm font-bold shadow-sm"
-            >
-              {RIERAA_WARDS.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <SosFab className="rieraa-sos-pulse" />
-          <ThemeToggle collapsed />
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {!landing ? (
+              <label className="hidden min-w-[10rem] sm:block">
+                <span className="sr-only">Ward</span>
+                <select
+                  value={wardId}
+                  onChange={(e) => setWardId(e.target.value)}
+                  className="w-full rounded-full border border-border bg-card/80 px-3 py-1.5 text-sm font-bold shadow-sm"
+                >
+                  {RIERAA_WARDS.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <SosFab className="rieraa-sos-pulse" />
+            <ThemeToggle collapsed />
+          </div>
         </div>
         <div className="rieraa-river" />
       </header>
 
+      {!landing ? (
       <div className="relative z-[1] mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
           Who is this for
@@ -173,19 +179,32 @@ export function RieraaShell({
           </p>
         </div>
       </div>
+      ) : null}
 
-      <main id="rieraa-main" className="relative z-[1] mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <main
+        id="rieraa-main"
+        className={cn(
+          "relative z-[1] mx-auto max-w-6xl px-4 sm:px-6",
+          landing ? "py-4 sm:py-5" : "py-10",
+        )}
+      >
         {children}
       </main>
 
       <footer className="relative z-[1] mt-4 border-t border-border/70 bg-card/40">
-        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Inside the stages</p>
-            <p className="mt-2 max-w-md text-sm font-bold">Engines, not separate apps.</p>
-            <div className="mt-4">
-              <EngineStrip active={engines} />
-            </div>
+            {landing ? (
+              <p className="text-sm text-muted-foreground">Omo River · Lake Turkana</p>
+            ) : (
+              <>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Inside the stages</p>
+                <p className="mt-2 max-w-md text-sm font-bold">Engines, not separate apps.</p>
+                <div className="mt-4">
+                  <EngineStrip active={engines} />
+                </div>
+              </>
+            )}
           </div>
           <div className="flex flex-wrap gap-4 text-sm font-bold">
             <Link to="/phone" className="text-primary underline-offset-4 hover:underline">
