@@ -1,0 +1,36 @@
+{
+  "honesty": "Pointers only. No phone numbers invented. Confirm locally before a live deployment.",
+  "data_quality": "seeded_demo",
+  "services": [
+    {
+      "id": "svc-market",
+      "roles": ["trader"],
+      "title": "Market committee restock conversation",
+      "body": "Ask the Kalokol / Lodwar market committee about damaged-stock logging. Rieraa does not pay for stock."
+    },
+    {
+      "id": "svc-farm",
+      "roles": ["farmer"],
+      "title": "Ward agricultural office",
+      "body": "County agricultural extension can advise on replanting after flood or failed rains. Bring your readiness log if you kept one."
+    },
+    {
+      "id": "svc-school",
+      "roles": ["student"],
+      "title": "Return-to-class notice",
+      "body": "Schools reopen when the commute is safe. Ask a teacher or the headteacher — not this website — for the date."
+    },
+    {
+      "id": "svc-herd",
+      "roles": ["pastoralist"],
+      "title": "Named grazing corridor",
+      "body": "Stay on the corridor named in the DURING alert until banks dry. Do not invent a new route from this screen."
+    },
+    {
+      "id": "svc-redcross",
+      "roles": ["trader", "farmer", "student", "pastoralist", "county"],
+      "title": "Kenya Red Cross / county disaster office",
+      "body": "Use the number your county already publishes. ALMA/Rieraa will not print a placeholder as if it were real."
+    }
+  ]
+}

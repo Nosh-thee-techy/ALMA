@@ -1,0 +1,50 @@
+{
+  "honesty": "Aetheris-style two-source corroboration snapshot for the Rieraa demo. Not live Sentinel-1. Not a payout. Testnet/sandbox only.",
+  "data_quality": "sandbox",
+  "sandbox": true,
+  "not_ground_truth": true,
+  "not_payment": true,
+  "rule": {
+    "name": "demo-omo-open-water-v0",
+    "radar_required": true,
+    "corroborators_required": 1,
+    "rainfall_alone_cannot_open": true,
+    "note": "Ported as status UI from the Nyando Aetheris rule. Thresholds are not retuned for Omo–Turkana."
+  },
+  "pre_season": {
+    "status": "frozen_demo",
+    "label": "Rule frozen for this demo season — rainfall alone cannot open a trigger"
+  },
+  "zones": [
+    {
+      "id": "todonyang",
+      "name": "Todonyang",
+      "radar": "yes",
+      "rainfall": "yes",
+      "agreement": "both_yes",
+      "quorum": true,
+      "challenge_window": "open_sandbox",
+      "escrow": "testnet_unfunded"
+    },
+    {
+      "id": "kalokol",
+      "name": "Kalokol",
+      "radar": "no",
+      "rainfall": "yes",
+      "agreement": "rainfall_only",
+      "quorum": false,
+      "challenge_window": "not_opened",
+      "escrow": "none"
+    },
+    {
+      "id": "omorate",
+      "name": "Omorate",
+      "radar": "yes",
+      "rainfall": "no",
+      "agreement": "radar_only",
+      "quorum": false,
+      "challenge_window": "not_opened",
+      "escrow": "none"
+    }
+  ]
+}

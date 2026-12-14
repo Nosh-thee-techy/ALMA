@@ -1,0 +1,22 @@
+{
+  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth.",
+  "data_quality": "seeded_demo",
+  "by_tier": {
+    "safe": {
+      "caption": "River is normal. Stay as you are. Dial the USSD code if water rises.",
+      "gloss": "RIVER NORMAL. STAY. IF WATER RISE — DIAL USSD."
+    },
+    "watch": {
+      "caption": "Water is rising. Stay near high ground. Watch ALMA alerts.",
+      "gloss": "WATER RISE. HIGH-GROUND NEAR. WATCH ALERT."
+    },
+    "warning": {
+      "caption": "Flood likely in 12 to 24 hours. Move herds and goods to the named high-ground corridor.",
+      "gloss": "FLOOD SOON. MOVE HIGH-GROUND CORRIDOR. NOW PREPARE."
+    },
+    "severe": {
+      "caption": "Compound flood. Move now to higher ground. Do not cross swollen channels.",
+      "gloss": "COMPOUND FLOOD. MOVE NOW. NO CROSS WATER."
+    }
+  }
+}

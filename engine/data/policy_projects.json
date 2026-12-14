@@ -1,0 +1,48 @@
+{
+  "honesty": "Seeded ELMA-style ward projects for the Omo–Turkana demo. Not live IFMIS, not a government scrape.",
+  "data_quality": "seeded_demo",
+  "projects": [
+    {
+      "id": "proj-kalokol-drain",
+      "ward": "Kalokol",
+      "ward_id": "kalokol",
+      "title": "Kalokol market drain desilt",
+      "description": "Clear the main stall drain before long rains so floodwater has a path out of the market.",
+      "budgetKes": 4200000,
+      "disbursedKes": 2100000,
+      "contractor": "Nawoi Works Ltd",
+      "paperStatus": "in_progress",
+      "fieldStatus": "partial",
+      "deadline": "2026-11-30",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-todonyang-shelter",
+      "ward": "Todonyang",
+      "ward_id": "todonyang",
+      "title": "Delta high-ground shelter roof",
+      "description": "Repair the community shelter roof used when the Omo delta rises.",
+      "budgetKes": 7800000,
+      "disbursedKes": 7800000,
+      "contractor": "Lake Edge Builders",
+      "paperStatus": "complete",
+      "fieldStatus": "not_done",
+      "deadline": "2026-08-01",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-omorate-culvert",
+      "ward": "Omorate",
+      "ward_id": "omorate",
+      "title": "Floodplain access culvert",
+      "description": "Replace the washed culvert on the farm access track.",
+      "budgetKes": 3100000,
+      "disbursedKes": 900000,
+      "contractor": "Dasenech Roads Co-op",
+      "paperStatus": "delayed",
+      "fieldStatus": "unverified",
+      "deadline": "2026-09-15",
+      "dataSource": "seeded_demo"
+    }
+  ]
+}

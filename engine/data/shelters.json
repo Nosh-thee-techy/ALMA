@@ -1,0 +1,39 @@
+{
+  "honesty": "Seeded ELMA-style shelter occupancy for the demo. Not a live Red Cross feed.",
+  "data_quality": "seeded_demo",
+  "shelters": [
+    {
+      "id": "sh-kalokol-school",
+      "name": "Kalokol primary (high rooms)",
+      "ward": "Kalokol",
+      "ward_id": "kalokol",
+      "capacity": 180,
+      "occupancy": 42,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "Hotline omitted until a real number is confirmed."
+    },
+    {
+      "id": "sh-todonyang-ridge",
+      "name": "Todonyang ridge hall",
+      "ward": "Todonyang",
+      "ward_id": "todonyang",
+      "capacity": 90,
+      "occupancy": 76,
+      "status": "NEAR_CAPACITY",
+      "hotline": null,
+      "note": "Near capacity — staff triage on the county desk."
+    },
+    {
+      "id": "sh-omorate-terrace",
+      "name": "Omorate elevated terrace",
+      "ward": "Omorate",
+      "ward_id": "omorate",
+      "capacity": 120,
+      "occupancy": 120,
+      "status": "FULL",
+      "hotline": null,
+      "note": "Full. Next option is the ridge trail listed in the livestock playbook."
+    }
+  ]
+}
