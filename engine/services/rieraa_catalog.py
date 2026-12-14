@@ -45,31 +45,38 @@ def recovery_services() -> dict[str, Any]:
 
 def why_no_rains(*, outlook: str, rain_24h_mm: float, rain_3d_mm: float) -> dict[str, Any]:
     """Plain-language watch vs non-occurrence. Does not change the flood tier."""
+    from services.climatic_impact import farmer_briefing, get_cascade
+    from services.forecast_outlook import classify_rain_arrival
+
     outlook_l = (outlook or "Stable").strip()
     rain24 = float(rain_24h_mm or 0)
     rain3 = float(rain_3d_mm or 0)
-    if rain24 < 8 and rain3 < 15 and outlook_l in ("Falling", "Stable"):
-        kind = "non_occurrence"
+    kind = classify_rain_arrival(outlook=outlook_l, rain_24h_mm=rain24, rain_3d_mm=rain3)
+    if kind == "non_occurrence":
         headline = "Expected rains have not arrived"
         body = (
             "The catchment is dry relative to a wet-season watch. "
             "This is a non-occurrence of rain — not a flood all-clear by itself, "
             "and not a reason to panic. Keep preparedness, skip flood evacuation."
         )
-    elif outlook_l == "Rising":
-        kind = "watch_shift"
+        drought = farmer_briefing("drought")
+        cascade = get_cascade("drought")
+    elif kind == "watch_shift":
         headline = "Rains may still shift into this window"
         body = (
             "Forecast rain over the next days is elevated. That is a watch on timing, "
             "not a flood siren. The compound tier still comes from rain + dam arrival overlap."
         )
+        drought = None
+        cascade = None
     else:
-        kind = "in_season"
         headline = "Rain is in the basin picture"
         body = (
             "Upstream rain is part of the live signal. Flood risk still depends on "
             "whether that pulse collides with a dam surge inside 24 hours."
         )
+        drought = None
+        cascade = None
     return {
         "kind": kind,
         "headline": headline,
@@ -79,6 +86,71 @@ def why_no_rains(*, outlook: str, rain_24h_mm: float, rain_3d_mm: float) -> dict
         "rain_3d_forecast_mm": round(rain3, 1),
         "does_not_override_tier": True,
         "engine": "ALMA outlook (rules, not ML)",
+        "drought": drought,
+        "drought_label": (cascade or {}).get("label") if kind == "non_occurrence" else None,
+    }
+
+
+PREP_TASKS: dict[str, list[tuple[str, str]]] = {
+    "trader": [
+        ("trader:lift", "Lift stock off the stall floor."),
+        ("trader:photo", "Photograph inventory before water — or before a dry stall week."),
+        ("trader:drain", "Know which drain serves this stall, and whether it is silted."),
+    ],
+    "farmer": [
+        ("farmer:drain", "Clear drainage so crop roots do not drown if rain does arrive."),
+        ("farmer:seed", "Move seed stock to elevated dry storage."),
+        ("farmer:harvest", "If the 36-hour window is open, harvest what is ripe."),
+    ],
+    "student": [
+        ("student:route", "Name the dry commute — which roads flood, which stay high."),
+        ("student:contacts", "Keep a teacher or parent number on paper, not only the phone."),
+        ("student:bag", "Keep books and a change of clothes above floor level."),
+    ],
+    "pastoralist": [
+        ("herder:route", "Name Corridor B (or the ridge for this ward) — not “somewhere higher.”"),
+        ("herder:fodder", "Store fodder dry above the flood line."),
+        ("herder:water", "Know the next water point if rains do not arrive."),
+    ],
+    "county": [
+        ("county:fanout", "Rehearse SMS fan-out while the queue is quiet."),
+        ("county:paper", "Walk one paper-vs-field site this week."),
+        ("county:sos", "Keep the SOS queue staffed even on a dry day."),
+    ],
+    "verifier": [
+        ("verifier:rule", "Rainfall alone cannot open a corroboration trigger."),
+        ("verifier:sandbox", "Challenge and escrow stay sandbox / testnet."),
+        ("verifier:hash", "Audit is evidence, not a payout."),
+    ],
+    "general": [
+        ("all:ussd", "Save USSD *384*96428# on paper, not only the phone."),
+        ("all:high", "Name the high ground you would walk to."),
+        ("all:sos", "SOS *384*96429# works without an account."),
+    ],
+}
+
+
+def prep_for_role(role: str | None) -> dict[str, Any]:
+    from services.playbook_loader import get_playbook_line
+
+    key = (role or "").strip().lower()
+    tasks = PREP_TASKS.get(key) or PREP_TASKS["general"]
+    sector = {
+        "trader": "trader",
+        "farmer": "farmer",
+        "student": "student",
+        "pastoralist": "pastoralist",
+        "county": "health",
+        "verifier": "pastoralist",
+    }.get(key, "pastoralist")
+    line = get_playbook_line(sector, "watch", "en")
+    return {
+        "ok": True,
+        "role": key or None,
+        "tasks": [{"id": i, "title": t} for i, t in tasks],
+        "playbook_line": line,
+        "honesty": "Playbook copy and prep ticks — not a live field officer.",
+        "data_quality": "seeded_demo",
     }
 
 
