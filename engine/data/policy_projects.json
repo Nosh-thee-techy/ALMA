@@ -43,6 +43,76 @@
       "fieldStatus": "unverified",
       "deadline": "2026-09-15",
       "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-kalam-bund",
+      "ward": "Kalam",
+      "ward_id": "kalam",
+      "title": "River garden bund repair",
+      "description": "Rebuild the small bund that keeps dry-season gardens off the first rise.",
+      "budgetKes": 1800000,
+      "disbursedKes": 600000,
+      "contractor": "Kalam Growers Group",
+      "paperStatus": "in_progress",
+      "fieldStatus": "not_started",
+      "deadline": "2026-10-15",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-nachukui-apron",
+      "ward": "Nachukui",
+      "ward_id": "nachukui",
+      "title": "Borehole apron and drain",
+      "description": "Concrete apron so livestock water does not pool and contaminate the point.",
+      "budgetKes": 2400000,
+      "disbursedKes": 2400000,
+      "contractor": "West Shore Water",
+      "paperStatus": "complete",
+      "fieldStatus": "partial",
+      "deadline": "2026-07-01",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-lowarengak-landing",
+      "ward": "Lowarengak",
+      "ward_id": "lowarengak",
+      "title": "Fish landing shade",
+      "description": "Shade and raised racks so catch is not on wet ground when the lake rises.",
+      "budgetKes": 1500000,
+      "disbursedKes": 400000,
+      "contractor": "Landing Co-op",
+      "paperStatus": "delayed",
+      "fieldStatus": "unverified",
+      "deadline": "2026-12-01",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-kangatotha-pan",
+      "ward": "Kangatotha",
+      "ward_id": "kangatotha",
+      "title": "Dry-season water pan fence",
+      "description": "Fence the pan so livestock do not collapse the banks before the next rains.",
+      "budgetKes": 2900000,
+      "disbursedKes": 1100000,
+      "contractor": "Kangatotha Water Users",
+      "paperStatus": "in_progress",
+      "fieldStatus": "partial",
+      "deadline": "2026-11-01",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-eliye-track",
+      "ward": "Eliye Springs",
+      "ward_id": "eliye_springs",
+      "title": "Lakeshore access track gravel",
+      "description": "Gravel the last kilometre so an ambulance can still reach the springs after rain.",
+      "budgetKes": 5200000,
+      "disbursedKes": 0,
+      "contractor": "Unawarded (paper only)",
+      "paperStatus": "planned",
+      "fieldStatus": "not_started",
+      "deadline": "2027-03-01",
+      "dataSource": "seeded_demo"
     }
   ]
 }
