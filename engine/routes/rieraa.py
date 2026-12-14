@@ -125,6 +125,11 @@ def sign_layer(tier: str = "watch"):
     return rieraa_catalog.sign_for_tier(tier)
 
 
+@router.get("/api/rieraa/prep")
+def prep(role: str | None = None):
+    return rieraa_catalog.prep_for_role(role)
+
+
 @router.get("/api/rieraa/recovery-services")
 def recovery_services(role: str | None = None):
     blob = rieraa_catalog.recovery_services()
