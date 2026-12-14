@@ -1,0 +1,91 @@
+import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { cn } from "@/lib/utils";
+
+export type WhyNoRainsData = {
+  kind?: string;
+  headline?: string;
+  body?: string;
+  outlook?: string;
+  rain_24h_mm?: number;
+  rain_3d_forecast_mm?: number;
+  does_not_override_tier?: boolean;
+  engine?: string;
+  drought_label?: string | null;
+  drought?: {
+    intro?: string;
+    whatThisMeans?: string[];
+    label?: string;
+  } | null;
+};
+
+const KIND_NOTE: Record<string, string> = {
+  non_occurrence: "Dry catchment — not a flood all-clear",
+  watch_shift: "Timing watch — not a siren",
+  in_season: "Rain is in the signal — flood still needs the dam overlap",
+  offline: "Engine offline — not an all-clear",
+};
+
+export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
+  const kind = why?.kind || "offline";
+  const dry = kind === "non_occurrence";
+  const means = why?.drought?.whatThisMeans?.slice(0, 2) || [];
+
+  return (
+    <section
+      className={cn(
+        "overflow-hidden rounded-[2rem] border shadow-[0_18px_40px_oklch(0.28_0.04_50_/_0.08)]",
+        dry ? "border-border bg-dust/70" : "border-border/80 bg-card/90",
+      )}
+    >
+      <div className="grid gap-0 lg:grid-cols-[1.4fr_0.9fr]">
+        <div className="p-6 sm:p-10">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">ALMA outlook</p>
+          <h2 className="mt-4 max-w-[18ch] text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
+            {why?.headline || "Reading the catchment…"}
+          </h2>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            {why?.body}
+          </p>
+          <p className="mt-6 inline-block rounded-full bg-background/80 px-3 py-1 text-xs font-bold">
+            {KIND_NOTE[kind] || KIND_NOTE.offline}
+          </p>
+          {dry && why?.drought?.intro ? (
+            <p className="mt-5 max-w-xl text-sm leading-relaxed">{why.drought.intro}</p>
+          ) : null}
+          {means.length ? (
+            <ul className="mt-4 max-w-xl space-y-2 text-sm leading-relaxed">
+              {means.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <aside className="border-t border-border/70 bg-background/40 p-6 sm:p-10 lg:border-l lg:border-t-0">
+          <dl className="space-y-6">
+            <Measure label="Last 24 hours" value={`${fmtMm(why?.rain_24h_mm)} mm`} />
+            <Measure label="Next 3-day forecast" value={`${fmtMm(why?.rain_3d_forecast_mm)} mm`} />
+            <Measure label="Outlook trend" value={why?.outlook || "—"} />
+          </dl>
+          <HonestyNote className="mt-8">
+            {why?.engine || "ALMA outlook (rules, not ML)"} — never overrides the flood tier.
+          </HonestyNote>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function Measure({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{value}</dd>
+    </div>
+  );
+}
+
+function fmtMm(n: number | undefined) {
+  if (n == null || Number.isNaN(n)) return "—";
+  return Number(n).toFixed(1);
+}
