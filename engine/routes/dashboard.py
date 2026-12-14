@@ -42,11 +42,12 @@ class SosQueueStatusIn(BaseModel):
 
 class SosIngestIn(BaseModel):
     phone: str
-    channel: Literal["SMS", "USSD", "CALL"] = "SMS"
+    channel: Literal["SMS", "USSD", "CALL", "WEB"] = "SMS"
     message_body: str = "SOS"
     lang: str | None = None
     community: str | None = None
     ward_id: str | None = None
+    category: str | None = None
 
 
 @router.get("/api/dashboard/risk")
@@ -220,14 +221,16 @@ def dashboard_sos_ingest(body: SosIngestIn):
     """Desk / demo trigger for the same Stage-1 path as SMS/USSD/Call."""
     from services import sos_lifecycle
 
+    channel = "SMS" if body.channel == "WEB" else body.channel
     return sos_lifecycle.ingest_sos(
         body.phone,
-        channel=body.channel,
+        channel=channel,
         message_body=body.message_body or "SOS",
         lang=body.lang,
         community=body.community,
         ward_id=body.ward_id,
-        send_confirm_sms=True,
+        category=body.category,
+        send_confirm_sms=body.channel != "WEB",
     )
 
 

@@ -119,6 +119,7 @@ def ingest_sos(
     lang: str | None = None,
     community: str | None = None,
     ward_id: str | None = None,
+    category: str | None = None,
     send_confirm_sms: bool = True,
 ) -> dict[str, Any]:
     """
@@ -142,6 +143,7 @@ def ingest_sos(
         message_body=message_body or "SOS",
         community=community,
         ward_id=ward_id,
+        category=category,
         dedupe_window_s=DEDUPE_WINDOW_S,
     )
 
