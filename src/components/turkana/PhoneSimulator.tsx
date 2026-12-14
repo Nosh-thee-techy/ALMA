@@ -13,7 +13,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SignLayer } from "@/components/rieraa/SignLayer";
 import { engineBaseUrl } from "@/lib/alma-engine";
+import { useRieraa } from "@/lib/rieraa";
 import {
   previewSms,
   sendInboundSms,
@@ -23,10 +25,11 @@ import {
   type VoiceSimResult,
 } from "@/lib/phone-simulator";
 import { smsShortcode } from "@/lib/sms-shortcode";
+import { sosDialCode } from "@/lib/sos-dial";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
-type Mode = "ussd" | "sms" | "call";
+type Mode = "ussd" | "sms" | "call" | "sos";
 
 const WARDS = [
   { id: "kalokol", label: "Kalokol" },
@@ -37,6 +40,7 @@ const WARDS = [
 ];
 
 export function PhoneSimulator() {
+  const { signOn } = useRieraa();
   const [mode, setMode] = useState<Mode>("sms");
   const [phone, setPhone] = useState("+254700000001");
   const [ward, setWard] = useState("kalokol");
@@ -70,6 +74,8 @@ export function PhoneSimulator() {
       .catch(() => setEngineUp(false));
   }, []);
 
+  const activeUssd = mode === "sos" ? sosDialCode : ussdDialCode;
+
   const resetUssd = useCallback(async () => {
     setUssdPath("");
     setUssdEnded(false);
@@ -79,7 +85,7 @@ export function PhoneSimulator() {
         text: "",
         reset: true,
         sessionId: ussdSession,
-        serviceCode: ussdDialCode,
+        serviceCode: activeUssd,
       });
       setUssdSession(res.session_id);
       setUssdScreen(res.text || "…");
@@ -90,7 +96,7 @@ export function PhoneSimulator() {
         description: e instanceof Error ? e.message : "Unknown error",
       });
     }
-  }, [phone, ussdSession]);
+  }, [phone, ussdSession, activeUssd]);
 
   const resetCall = useCallback(async () => {
     setCallActive(false);
@@ -102,7 +108,7 @@ export function PhoneSimulator() {
   }, []);
 
   useEffect(() => {
-    if (mode === "ussd" && engineUp) void resetUssd();
+    if ((mode === "ussd" || mode === "sos") && engineUp) void resetUssd();
   }, [mode, engineUp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function ussdKey(key: string) {
@@ -121,7 +127,7 @@ export function PhoneSimulator() {
         sessionId: ussdSession,
         phone,
         text: nextPath,
-        serviceCode: ussdDialCode,
+        serviceCode: activeUssd,
       });
       setUssdSession(res.session_id);
       setUssdScreen(res.text);
@@ -261,14 +267,16 @@ export function PhoneSimulator() {
   const phoneTitle =
     mode === "ussd"
       ? ussdDialCode
-      : mode === "sms"
-        ? `SMS ${shortcode}`
-        : callActive
-          ? "ALMA Call"
-          : "Voice";
+      : mode === "sos"
+        ? sosDialCode
+        : mode === "sms"
+          ? `SMS ${shortcode}`
+          : callActive
+            ? "Rieraa Call"
+            : "Voice";
 
   const phoneSubtitle =
-    mode === "ussd"
+    mode === "ussd" || mode === "sos"
       ? ussdEnded
         ? "Session ended"
         : ussdPath
@@ -281,7 +289,7 @@ export function PhoneSimulator() {
           : "Helpline";
 
   const screenContent =
-    mode === "ussd" ? (
+    mode === "ussd" || mode === "sos" ? (
       ussdScreen
     ) : mode === "sms" ? (
       <div className="space-y-2">
@@ -339,12 +347,12 @@ export function PhoneSimulator() {
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-bold text-primary">One-screen demo</p>
-          <h1 className="text-2xl font-bold tracking-tight">Feature phone</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Africa&apos;s Talking shortcode <strong className="text-foreground">{shortcode}</strong>{" "}
-            for SMS · USSD <strong className="text-foreground">{ussdDialCode}</strong>. Stay on this
-            page for the whole last-mile demo.
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Feature phone</h1>
+          <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
+            SMS <strong className="text-foreground">{shortcode}</strong>
+            {" · "}USSD <strong className="text-foreground">{ussdDialCode}</strong>
+            {" · "}SOS <strong className="text-foreground">{sosDialCode}</strong>
+            {" — "}no account. Same engine as the public stages.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -377,31 +385,35 @@ export function PhoneSimulator() {
           footer={phoneFooter}
           callActive={callActive}
           onKey={(k) => {
-            if (mode === "ussd") void ussdKey(k);
+            if (mode === "ussd" || mode === "sos") void ussdKey(k);
             else if (mode === "call") void voiceKey(k);
           }}
           onCall={() => {
             if (mode === "call") void startCall();
-            else if (mode === "ussd") void resetUssd();
+            else if (mode === "ussd" || mode === "sos") void resetUssd();
             else void textShortcode(smsDraft || "SOS");
           }}
           onEnd={() => {
             if (mode === "call") void endCall();
-            else if (mode === "ussd") void resetUssd();
+            else if (mode === "ussd" || mode === "sos") void resetUssd();
             else setSmsLog([]);
           }}
         />
 
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="sms" className="gap-1.5 text-xs sm:text-sm">
                 <MessageSquare className="h-4 w-4" aria-hidden />
-                SMS {shortcode}
+                SMS
               </TabsTrigger>
               <TabsTrigger value="ussd" className="gap-1.5 text-xs sm:text-sm">
                 <Waves className="h-4 w-4" aria-hidden />
                 USSD
+              </TabsTrigger>
+              <TabsTrigger value="sos" className="gap-1.5 text-xs sm:text-sm">
+                <Siren className="h-4 w-4" aria-hidden />
+                SOS
               </TabsTrigger>
               <TabsTrigger value="call" className="gap-1.5 text-xs sm:text-sm">
                 <Phone className="h-4 w-4" aria-hidden />
@@ -525,9 +537,22 @@ export function PhoneSimulator() {
                 </Button>
               </div>
               <ul className="space-y-1 text-xs text-muted-foreground">
-                <li>1 — Risk check · 2 — Evacuation · 3 — Report · 4 — Voucher</li>
-                <li>5 — Cash · 6 — Readiness · 7 — Recovery interest · 9 — Emergency/SOS</li>
+                <li>1 — Flood risk now (includes nearest shelter)</li>
+                <li>2 — Move herds · 3 — Report river · 4 — Voucher</li>
+                <li>5 — Cash · 6 — Observer · 7 — After (readiness)</li>
+                <li>SOS is a separate dial: {sosDialCode}</li>
               </ul>
+            </TabsContent>
+
+            <TabsContent value="sos" className="mt-4 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Dedicated SOS shortcode <code className="rounded bg-muted px-1">{sosDialCode}</code>{" "}
+                — not nested in the main menu. Same ungated ingest as web /sos.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void resetUssd()}>
+                <RefreshCw className="mr-1.5 h-4 w-4" />
+                New SOS session
+              </Button>
             </TabsContent>
 
             <TabsContent value="call" className="mt-4 space-y-3">
@@ -564,6 +589,7 @@ export function PhoneSimulator() {
           </Tabs>
         </div>
       </div>
+      <SignLayer tier="watch" visible={signOn} />
     </div>
   );
 }

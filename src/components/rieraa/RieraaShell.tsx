@@ -12,6 +12,7 @@ import {
   useRieraa,
   type RieraaStage,
 } from "@/lib/rieraa";
+import { sosDialCode } from "@/lib/sos-dial";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +176,7 @@ export function RieraaShell({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            {wardName} · USSD {ussdDialCode} · SOS *384*96429#
+            {wardName} · USSD {ussdDialCode} · SOS {sosDialCode}
           </p>
         </div>
       </div>
