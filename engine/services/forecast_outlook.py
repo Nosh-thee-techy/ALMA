@@ -90,6 +90,23 @@ def parse_soil_moisture(hourly: dict[str, list[float | None]]) -> dict[str, Any]
     }
 
 
+def classify_rain_arrival(
+    *,
+    outlook: str,
+    rain_24h_mm: float,
+    rain_3d_mm: float,
+) -> Literal["non_occurrence", "watch_shift", "in_season"]:
+    """Watch vs missing rains. Rules only — never changes the flood tier."""
+    outlook_l = (outlook or "Stable").strip()
+    rain24 = float(rain_24h_mm or 0)
+    rain3 = float(rain_3d_mm or 0)
+    if rain24 < 8 and rain3 < 15 and outlook_l in ("Falling", "Stable"):
+        return "non_occurrence"
+    if outlook_l == "Rising":
+        return "watch_shift"
+    return "in_season"
+
+
 def derive_risk_outlook(
     forecast_rainfall: dict[str, float],
     soil_moisture: dict[str, Any],
