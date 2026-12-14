@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routes import dashboard, farmer, simulator, twilio_webhook, ussd, voice
+from routes import dashboard, farmer, rieraa, simulator, twilio_webhook, ussd, voice
 from services import session_store
 
 
@@ -32,10 +32,11 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="ALMA Engine",
+    title="Rieraa Engine",
     description=(
-        "Dual-trigger compound risk, USSD/Voice last-mile gateway, "
-        "and offline Gemma assistants for Omo–Turkana early action."
+        "Rieraa climate-resilience gateway: ALMA compound risk, "
+        "ELMA shelters/policy seeds, Aetheris sandbox corroboration, "
+        "USSD/Voice last-mile, Gemma as language only."
     ),
     version="0.1.0",
     lifespan=lifespan,
@@ -54,6 +55,7 @@ app.include_router(voice.router)
 app.include_router(simulator.router)
 app.include_router(dashboard.router)
 app.include_router(farmer.router)
+app.include_router(rieraa.router)
 app.include_router(twilio_webhook.router)
 
 _audio = Path(__file__).resolve().parent / "data" / "audio"
