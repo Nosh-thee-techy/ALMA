@@ -77,14 +77,6 @@ def notify_sos_responders(
     reopened: bool = False,
 ) -> list[dict[str, Any]]:
     phones = responder_phones()
-    if not phones:
-        return [
-            {
-                "ok": False,
-                "note": "No SOS responder phone(s) configured (ALMA_SOS_RESPONDER_PHONES or AT_WHATSAPP_NUMBER).",
-            }
-        ]
-
     msg = build_sos_whatsapp_message(
         entry=entry,
         channel=channel,
@@ -99,4 +91,17 @@ def notify_sos_responders(
             out.append({"to": phone, "ok": True, "wa": wa})
         except Exception as exc:  # pragma: no cover - best effort only
             out.append({"to": phone, "ok": False, "error": str(exc)})
+    try:
+        from services import telegram_bridge
+
+        out.extend(telegram_bridge.notify_subscribed_responders(msg))
+    except Exception as exc:  # pragma: no cover - best effort only
+        out.append({"ok": False, "channel": "telegram", "error": str(exc)})
+    if not out:
+        return [
+            {
+                "ok": False,
+                "note": "No SOS responder phones or Telegram desk chats watching.",
+            }
+        ]
     return out

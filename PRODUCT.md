@@ -38,7 +38,7 @@ ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those 
 - Cross-border Omo–Turkana pilot (Kenya / Ethiopia sides), with expansion zones signaled for Tana River System and Northern Arid Lands.
 - Last-mile channels: SMS, USSD (`*384*96428#`), dashboard, and radio-oriented delivery in the alert model.
 - Prototype / hackathon deployment: mock rainfall modeled on CHIRPS-style estimates; dam reservoir levels are simulated/estimated, not live telemetry.
-- Telegram bot: webhook is ready; token is not invented. Live bot stays off until the operator supplies `TELEGRAM_BOT_TOKEN`.
+- Telegram bot: one last-mile chat for **farmers** (Readiness: this week, where-to-get-help, SOS) and **first responders** (desk: situation, SOS queue, shelters, watch alerts). Token lives in env only. Webhook when `PUBLIC_BASE_URL` is https; otherwise the engine long-polls. SOS stays ungated.
 
 ## Capabilities and Constraints
 

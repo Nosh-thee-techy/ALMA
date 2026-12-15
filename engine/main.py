@@ -22,13 +22,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from routes import dashboard, farmer, rieraa, simulator, telegram, twilio_webhook, ussd, voice
-from services import session_store
+from services import session_store, telegram_bridge
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     session_store.init_db()
-    yield
+    telegram_bridge.start_runtime()
+    try:
+        yield
+    finally:
+        telegram_bridge.stop_runtime()
 
 
 app = FastAPI(

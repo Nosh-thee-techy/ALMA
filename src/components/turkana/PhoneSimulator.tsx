@@ -76,6 +76,8 @@ export function PhoneSimulator() {
   const [tgDraft, setTgDraft] = useState("How do I prepare this week as a farmer?");
   const [tgLog, setTgLog] = useState<Array<{ dir: "in" | "out"; text: string }>>([]);
   const [tgLive, setTgLive] = useState<boolean | null>(null);
+  const [tgAudience, setTgAudience] = useState<"farmer" | "responder">("farmer");
+  const [tgBotUrl, setTgBotUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`${engineBaseUrl()}/health`)
@@ -83,7 +85,10 @@ export function PhoneSimulator() {
       .catch(() => setEngineUp(false));
     fetch(`${engineBaseUrl()}/api/telegram/status`)
       .then((r) => r.json())
-      .then((j) => setTgLive(Boolean(j.configured)))
+      .then((j) => {
+        setTgLive(Boolean(j.configured));
+        setTgBotUrl(typeof j.open_url === "string" ? j.open_url : null);
+      })
       .catch(() => setTgLive(false));
   }, []);
 
@@ -347,7 +352,12 @@ export function PhoneSimulator() {
       const res = await fetch(`${engineBaseUrl()}/api/telegram/simulate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: body, lang, chat_id: phone }),
+        body: JSON.stringify({
+          message: body,
+          lang,
+          chat_id: `${phone}:${tgAudience}`,
+          audience: tgAudience,
+        }),
       });
       const json = (await res.json()) as { reply?: string };
       setTgLog((prev) => [...prev, { dir: "in", text: json.reply || "(no reply)" }]);
@@ -391,7 +401,9 @@ export function PhoneSimulator() {
     ) : mode === "telegram" ? (
       <div className="space-y-2">
         {tgLog.length === 0 ? (
-          <p className="text-lime-200/80">Telegram {tgLive ? "live bot" : "simulator"} — Alma Ask</p>
+          <p className="text-lime-200/80">
+            Telegram {tgLive ? "live bot" : "simulator"} — {tgAudience === "farmer" ? "farmer Readiness" : "first responder desk"}
+          </p>
         ) : (
           tgLog.slice(-6).map((m, i) => (
             <p key={i} className={m.dir === "out" ? "text-lime-100" : "text-lime-300/70"}>
@@ -690,9 +702,44 @@ export function PhoneSimulator() {
             <TabsContent value="telegram" className="mt-4 space-y-3">
               <p className="text-sm text-muted-foreground">
                 {tgLive
-                  ? "Bot token is set — inbound webhook uses the same Alma Ask path as this simulator."
-                  : "No TELEGRAM_BOT_TOKEN. This tab is an honest simulator on the same Alma handler — not a live bot."}
+                  ? "Bot token is set. Farmers get Readiness; first responders get the desk. Same Alma catalog as this simulator."
+                  : "No TELEGRAM_BOT_TOKEN. This tab is an honest simulator — not a live bot."}
+                {tgBotUrl ? (
+                  <>
+                    {" "}
+                    Open{" "}
+                    <a className="underline" href={tgBotUrl} target="_blank" rel="noreferrer">
+                      {tgBotUrl.replace("https://", "")}
+                    </a>
+                    .
+                  </>
+                ) : null}
               </p>
+              <div className="flex gap-2">
+                {(
+                  [
+                    ["farmer", "Farmer"],
+                    ["responder", "First responder"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    size="sm"
+                    variant={tgAudience === id ? "default" : "outline"}
+                    onClick={() => {
+                      setTgAudience(id);
+                      setTgDraft(
+                        id === "farmer"
+                          ? "How do I prepare this week as a farmer?"
+                          : "Situation now",
+                      );
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
               <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-border bg-muted/30 p-3 text-sm">
                 {tgLog.length === 0 ? (
                   <p className="text-muted-foreground">Ask about your ward, what was released, or how to prepare this week.</p>
