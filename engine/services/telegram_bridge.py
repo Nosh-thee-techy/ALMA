@@ -41,7 +41,23 @@ def status() -> dict[str, Any]:
 
 def _mode_for(text: str) -> str:
     lower = (text or "").lower()
-    if any(w in lower for w in ("prepare", "readiness", "farmer", "after", "recover")):
+    if any(
+        w in lower
+        for w in (
+            "prepare",
+            "readiness",
+            "farmer",
+            "after",
+            "recover",
+            "what should i do",
+            "where do i get help",
+            "where to get help",
+            "kalro",
+            "ndma",
+            "nini nifanye",
+            "msaada",
+        )
+    ):
         return "readiness"
     if any(w in lower for w in ("explain", "dashboard", "desk")):
         return "explain"

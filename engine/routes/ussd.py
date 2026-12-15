@@ -135,6 +135,8 @@ def _finish_risk(phone: str, session_id: str, lang: str, ward_id: str) -> PlainT
     props = ward_props(ward_id) or {"name": ward_id, "sector_default": "pastoralist"}
     why = ""
     shelter_name = ""
+    situation = ""
+    help_bit = ""
     try:
         from services import rieraa_catalog
         from services import live_signals as ls
@@ -149,9 +151,16 @@ def _finish_risk(phone: str, session_id: str, lang: str, ward_id: str) -> PlainT
             outlook=outlook,
             rain_24h_mm=float(rain.get("rain_24h_mm") or live.get("rain_mm") or 0),
             rain_3d_mm=float(forecast.get("next3_day") or 0),
+            ward_id=ward_id,
+            role=str(props.get("sector_default") or "pastoralist"),
         )
         if arrival.get("kind") == "non_occurrence":
             why = "Rains not arrived — not flood all-clear."
+        card = arrival.get("prep_help") or {}
+        situation = str(card.get("situation_label") or "")[:28]
+        help_name = ((card.get("where_to_get_help") or {}).get("name") or "")
+        if help_name:
+            help_bit = f"Help {help_name}."
         sh = rieraa_catalog.nearest_shelter(ward_id)
         if sh:
             shelter_name = str(sh.get("name") or "")[:28]
@@ -173,6 +182,8 @@ def _finish_risk(phone: str, session_id: str, lang: str, ward_id: str) -> PlainT
             "data_quality": live["data_quality"],
             "why": why,
             "shelter": shelter_name,
+            "situation": situation,
+            "help": help_bit,
         },
     )
 
@@ -220,15 +231,17 @@ def _readiness_con(session_id: str, phone: str, lang: str, payload: dict) -> Pla
     if screen.get("need_register"):
         session_store.save_session(session_id, phone, "ready_sector", payload)
         return _con(ussd_locale.readiness_sector_menu(lang))
+    show_help = bool(payload.pop("show_help", False))
     payload["readiness"] = True
     session_store.save_session(session_id, phone, "ready_menu", payload)
+    tip = screen.get("help_tip") if show_help and screen.get("help_tip") else screen.get("tip") or ""
     return _con(
         ussd_locale.readiness_action_menu(
             lang,
             {
                 "done": screen.get("done") or 0,
                 "total": screen.get("total") or 0,
-                "tip": screen.get("tip") or "",
+                "tip": tip,
                 "eligible": screen.get("eligible"),
                 "all_done": not screen.get("next"),
                 "ussdHead": screen.get("ussdHead"),
@@ -513,6 +526,7 @@ def _handle_step(
             fr.complete_next(phone)
             return _readiness_con(session_id, phone, lang, payload)
         if choice == "2":
+            payload["show_help"] = True
             return _readiness_con(session_id, phone, lang, payload)
         if choice == "3":
             result = fr.log_recovery_interest(phone)

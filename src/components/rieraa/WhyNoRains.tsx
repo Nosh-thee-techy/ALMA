@@ -23,6 +23,17 @@ export type WhyNoRainsData = {
     at?: number | null;
     honesty?: string;
   };
+  prep_help?: {
+    situation_label?: string;
+    you_should_be?: string;
+    next_moves?: string[];
+    how_to_get_better?: string;
+    where_to_get_help?: { name?: string; full?: string; line?: string };
+    honesty?: string;
+    data_quality?: string;
+    location_label?: string;
+    hazard_mode?: string;
+  } | null;
 };
 
 const KIND_NOTE: Record<string, string> = {
@@ -48,7 +59,7 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
         <div className="p-6 sm:p-10">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">ALMA outlook</p>
           <h2 className="mt-4 max-w-[18ch] text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
-            {why?.headline || "Reading the catchment…"}
+            {why?.prep_help?.situation_label || why?.headline || "Reading the catchment…"}
           </h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             {why?.body}
@@ -66,12 +77,31 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
               ))}
             </ul>
           ) : null}
+          {why?.prep_help?.next_moves?.length ? (
+            <div className="mt-6 max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Next for {why.prep_help.location_label || "this place"}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed">{why.prep_help.next_moves[0]}</p>
+              {why.prep_help.how_to_get_better ? (
+                <p className="mt-2 text-sm leading-relaxed">{why.prep_help.how_to_get_better}</p>
+              ) : null}
+              {why.prep_help.where_to_get_help ? (
+                <p className="mt-2 text-sm leading-relaxed">
+                  <span className="font-bold">
+                    {why.prep_help.where_to_get_help.name || "Help"} ·{" "}
+                  </span>
+                  {why.prep_help.where_to_get_help.line}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <aside className="border-t border-border/70 bg-background/40 p-6 sm:p-10 lg:border-l lg:border-t-0">
           <dl className="space-y-6">
-            <Measure label="Last 24 hours" value={`${fmtMm(why?.rain_24h_mm)} mm`} />
-            <Measure label="Next 3-day forecast" value={`${fmtMm(why?.rain_3d_forecast_mm)} mm`} />
+            <Measure label="Engine input · last 24h" value={`${fmtMm(why?.rain_24h_mm)} mm`} />
+            <Measure label="Engine input · 3-day" value={`${fmtMm(why?.rain_3d_forecast_mm)} mm`} />
             <Measure label="Outlook trend" value={why?.outlook || "—"} />
             <div>
               <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -86,7 +116,7 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
             </div>
           </dl>
           <HonestyNote className="mt-8">
-            {`${why?.engine || "ALMA outlook (rules, not ML)"} — never overrides the flood tier. ${why?.stamp?.honesty || "Open-Meteo is live; stamp is a human confirm, not a new forecast."}`}
+            {`${why?.engine || "ALMA outlook (rules, not ML)"} — never overrides the flood tier. mm is input, not the headline. ${why?.prep_help?.honesty || why?.stamp?.honesty || "Open-Meteo is live; help copy is seeded, not a KALRO API."}`}
           </HonestyNote>
         </aside>
       </div>

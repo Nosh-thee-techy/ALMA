@@ -160,6 +160,7 @@ export function FarmerAlmaChat({
     { topic: "assets", label: copy.myCrops },
     { topic: "climate", label: copy.climateHere },
     { topic: "gap", label: copy.youShould },
+    { topic: "help", label: copy.getHelp },
     { topic: "task", label: copy.stillTodo },
   ];
 

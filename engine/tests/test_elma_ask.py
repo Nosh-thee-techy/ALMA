@@ -28,6 +28,12 @@ class ElmaAskTests(unittest.TestCase):
         self.assertNotIn("ifmis paid", lower)
         self.assertIn("ifmis", lower)
 
+    def test_snapshot_includes_prep_help_catalog(self):
+        snap = _platform_snapshot(ward_id="kalokol", role="farmer")
+        help_card = snap.get("prep_help") or {}
+        self.assertEqual(help_card.get("data_quality"), "seeded")
+        self.assertTrue(help_card.get("not_live_api"))
+
 
 if __name__ == "__main__":
     unittest.main()

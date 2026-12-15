@@ -23,7 +23,7 @@ AUDIO_DIR = _ENGINE_DIR / "data" / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
 # Official Sauti quickstart contract: voice_id "male".
-DEFAULT_VOICE = "male"
+DEFAULT_VOICE = "female3"
 MAX_CHARS = 2000
 
 

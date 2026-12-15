@@ -8,6 +8,8 @@ type Gap = {
   youAre?: string;
   youShouldBe?: string;
   howToGetBetter?: string[];
+  whereToGetHelp?: string;
+  helpSource?: string;
   done?: number;
   total?: number;
 };
@@ -17,6 +19,14 @@ type Climate = {
   prediction?: string;
   phasePlain?: string;
   climateState?: string;
+  situationLabel?: string;
+  locationLabel?: string;
+  hazardMode?: string;
+  howToGetBetter?: string;
+  whereToGetHelp?: string;
+  helpSource?: string;
+  honesty?: string;
+  dataQuality?: string;
 };
 
 export function FarmerAfterHome({
@@ -63,7 +73,7 @@ export function FarmerAfterHome({
       <section className={cn("rounded-2xl border-2 p-4", bannerClass)}>
         <p className={cn("text-2xl font-bold leading-none", ink)}>Hazard {hazard}</p>
         <p className={cn("mt-2 text-sm font-medium leading-snug", muted)}>
-          {climate.prediction || climate.summary || climate.phasePlain}
+          {climate.situationLabel || climate.prediction || climate.summary || climate.phasePlain}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div>
@@ -98,8 +108,21 @@ export function FarmerAfterHome({
       <section>
         <h2 className="text-base font-bold">{copy.climateHere}</h2>
         <p className="mt-2 text-sm leading-relaxed">
-          {climate.place}: {climate.phasePlain} {climate.summary}
+          {climate.place}
+          {climate.locationLabel ? ` · ${climate.locationLabel}` : ""}
+          {climate.hazardMode === "rain_drainage"
+            ? " — rain and blocked drains, not a dam."
+            : climate.hazardMode === "rain_dam"
+              ? " — rain can meet a dam pulse."
+              : ""}{" "}
+          {climate.situationLabel || climate.phasePlain} {climate.summary}
         </p>
+        {climate.dataQuality ? (
+          <p className="mt-2 text-[11px] font-medium text-muted-foreground">
+            Help copy is {climate.dataQuality}
+            {climate.dataQuality === "seeded" ? " — not a live KALRO API." : "."}
+          </p>
+        ) : null}
         <button
           type="button"
           className="mt-2 text-sm font-bold text-primary"
@@ -148,6 +171,28 @@ export function FarmerAfterHome({
             onClick={() => onSpeak("gap")}
           >
             {copy.playVoice} — {copy.getBetter}
+          </button>
+        </section>
+      )}
+
+      {(gap.whereToGetHelp || climate.whereToGetHelp) && (
+        <section>
+          <h2 className="text-base font-bold">{copy.getHelp}</h2>
+          <p className="mt-2 text-sm leading-relaxed">
+            {gap.helpSource || climate.helpSource ? (
+              <span className="font-bold">{gap.helpSource || climate.helpSource} · </span>
+            ) : null}
+            {gap.whereToGetHelp || climate.whereToGetHelp}
+          </p>
+          {climate.honesty ? (
+            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{climate.honesty}</p>
+          ) : null}
+          <button
+            type="button"
+            className="mt-2 text-sm font-bold text-primary"
+            onClick={() => onSpeak("help")}
+          >
+            {copy.playVoice} — {copy.getHelp}
           </button>
         </section>
       )}

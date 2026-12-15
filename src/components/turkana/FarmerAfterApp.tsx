@@ -81,6 +81,8 @@ type FarmerProfile = {
     youAre?: string;
     youShouldBe?: string;
     howToGetBetter?: string[];
+    whereToGetHelp?: string;
+    helpSource?: string;
     done?: number;
     total?: number;
   };
@@ -90,6 +92,14 @@ type FarmerProfile = {
     prediction?: string;
     phasePlain?: string;
     climateState?: string;
+    situationLabel?: string;
+    locationLabel?: string;
+    hazardMode?: string;
+    howToGetBetter?: string;
+    whereToGetHelp?: string;
+    helpSource?: string;
+    honesty?: string;
+    dataQuality?: string;
   };
 };
 

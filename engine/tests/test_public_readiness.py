@@ -25,6 +25,22 @@ class PublicChecklistTests(unittest.TestCase):
         ids = " ".join(i["id"] for i in items)
         self.assertIn("farmer:drain", ids)
 
+    def test_nairobi_checklist_uses_drainage_not_dam(self):
+        items = generate_checklist(
+            crop_types=["maize"],
+            livestock_types=[],
+            climate_state="wet_trend",
+            tier="watch",
+            compound_active=False,
+            rain_eta_h=12,
+            event_phase="pre_risk",
+            sector_roles=["farmer"],
+            location_id="nairobi",
+        )
+        blob = " ".join(i["task"] for i in items).lower()
+        self.assertIn("drain", blob)
+        self.assertNotIn("gibe", blob)
+
     def test_anonymous_ticks_roundtrip(self):
         session_store.init_db()
         out = tick_public_item("test-session", "farmer:drain:before:wet_trend", True)

@@ -51,8 +51,31 @@ def rieraa_ask(body: AskIn):
     )
 
 
+@router.get("/api/rieraa/prep-help")
+def prep_help(
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    role: str | None = None,
+    phase: str | None = None,
+    lang: str = "en",
+):
+    card = rieraa_catalog.card_from_live(
+        ward_id=ward_id,
+        area_id=area_id,
+        community=ward_id,
+        role=role,
+        phase=phase,
+        lang=lang,
+    )
+    return {"ok": True, **card}
+
+
 @router.get("/api/rieraa/why-no-rains")
-def why_no_rains():
+def why_no_rains(
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    role: str | None = None,
+):
     from services.live_signals import get_live_signals
 
     live = get_live_signals()
@@ -71,6 +94,10 @@ def why_no_rains():
             outlook=outlook,
             rain_24h_mm=float(rain.get("rain_24h_mm") or 0),
             rain_3d_mm=float(forecast.get("next3_day") or 0),
+            ward_id=ward_id,
+            area_id=area_id,
+            community=ward_id,
+            role=role,
         ),
         "stamp": {
             "status": (stamp or {}).get("status") or "unconfirmed",

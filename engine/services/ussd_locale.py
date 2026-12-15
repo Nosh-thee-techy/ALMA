@@ -279,11 +279,11 @@ def readiness_action_menu(lang: str, facts: dict[str, Any]) -> str:
             }.get(lang, "\n3. Log recovery interest") + extra
         return head + extra
     body = {
-        "en": "\n1. I did this\n2. Next tip",
-        "sw": "\n1. Nimefanya\n2. Ifuatayo",
-        "trk": "\n1. I did this\n2. Next",
-        "orm": "\n1. Na godheesse\n2. Itti aanu",
-        "am": "\n1. I did this\n2. Next",
+        "en": "\n1. I did this\n2. Where to get help",
+        "sw": "\n1. Nimefanya\n2. Wapi msaada",
+        "trk": "\n1. I did this\n2. Help",
+        "orm": "\n1. Na godheesse\n2. Gargaarsa",
+        "am": "\n1. I did this\n2. Help",
     }.get(lang) or "\n1. I did this\n2. Next tip"
     if eligible:
         body += {
@@ -317,9 +317,13 @@ def localize_action(lang: str, kind: str, facts: dict[str, Any]) -> str:
             short_why = why.replace("Reason: ", "")
             if len(short_why) > 40:
                 short_why = short_why[:37].rstrip() + "…"
-        bits = [f"{ward}: flood {tier}."]
+        sit = str(facts.get("situation") or "").strip()
+        help_bit = str(facts.get("help") or "").strip()
+        bits = [f"{ward}: {sit}." if sit else f"{ward}: flood {tier}."]
         if short_why:
             bits.append(short_why)
+        if help_bit:
+            bits.append(help_bit)
         if shelter:
             bits.append(f"Shelter {shelter}.")
         bits.append("SOS *384*96429#")

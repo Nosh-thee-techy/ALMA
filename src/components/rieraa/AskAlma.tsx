@@ -9,27 +9,38 @@ type Msg = { role: "you" | "alma"; text: string; source?: string };
 
 const PROMPTS: { label: string; text: string; mode: Mode }[] = [
   {
-    label: "My ward",
-    text: "What is government doing in my ward?",
-    mode: "phone",
+    label: "What should I do",
+    text: "What should I do this week?",
+    mode: "readiness",
   },
   {
-    label: "What was released",
-    text: "What budget was released for drainage in this ward?",
-    mode: "phone",
+    label: "Where to get help",
+    text: "Where do I get help?",
+    mode: "readiness",
   },
   {
     label: "Prepare this week",
     text: "How do I prepare this week as a farmer?",
     mode: "readiness",
   },
+  {
+    label: "My ward",
+    text: "What is government doing in my ward?",
+    mode: "phone",
+  },
 ];
 
 export function AskAlma({
   wardName,
+  wardId,
+  areaId,
+  role,
   defaultMode = "phone",
 }: {
   wardName: string;
+  wardId?: string;
+  areaId?: string;
+  role?: string;
   defaultMode?: Mode;
 }) {
   const [input, setInput] = useState("");
@@ -38,7 +49,7 @@ export function AskAlma({
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: "alma",
-      text: `Ask about ${wardName}: what the seeded ELMA cards say, how to prepare, or what the rain picture is. I will say unknown instead of inventing IFMIS.`,
+      text: `Ask about ${wardName}: what you should do, where to get help (KALRO / county / NDMA — seeded, not a live API), or what the seeded ELMA cards say. I will say unknown instead of inventing IFMIS.`,
     },
   ]);
 
@@ -56,6 +67,9 @@ export function AskAlma({
           message: trimmed,
           mode: nextMode,
           include_audio: false,
+          ward_id: wardId,
+          area_id: areaId,
+          role: role,
         }),
       });
       const json = (await res.json()) as { reply?: string; source?: string };

@@ -31,25 +31,19 @@ def _live_risk_line(ward: str, lang: str = "sw") -> str:
     return brief["text"]
 
 
-@router.post("/api/voice/sos")
-async def voice_sos_webhook(
-    request: Request,
-    sessionId: str = Form(""),
-    isActive: str = Form("1"),
-    callerNumber: str = Form(""),
-    recordingUrl: str = Form(""),
-    clientRequestId: str = Form(""),
-):
-    """
-    Dedicated SOS call-in — does NOT route through helpline Q&A.
-    Immediate confirmation, then optional ~15s message after tone.
-    """
-    phone = (callerNumber or "").strip()
+def _handle_voice_sos(
+    *,
+    session_id: str = "",
+    caller_number: str = "",
+    recording_url: str = "",
+) -> Response:
+    """Same SOS IVR used by POST /api/voice/sos and the phone simulator."""
+    phone = (caller_number or "").strip()
     lang = "sw"
 
     # Callback after optional recording
-    if recordingUrl:
-        note = f"Voice SOS recording: {recordingUrl[:180]}"
+    if recording_url:
+        note = f"Voice SOS recording: {recording_url[:180]}"
         open_items = [
             r
             for r in session_store.list_sos_queue(limit=20, include_resolved=False)
@@ -61,7 +55,7 @@ async def voice_sos_webhook(
                 phone,
                 open_items[0].get("ward_id"),
                 "sos_voice_recording",
-                {"sos_id": sid, "recordingUrl": recordingUrl, "sessionId": sessionId},
+                {"sos_id": sid, "recordingUrl": recording_url, "sessionId": session_id},
             )
             session_store.log_sos_request(
                 phone,
@@ -102,6 +96,27 @@ async def voice_sos_webhook(
   {_speak_or_play(prompt)}
   <Record finishOnKey="#" maxLength="15" trimSilence="true" playBeep="true"/>
 </Response>"""
+    )
+
+
+@router.post("/api/voice/sos")
+async def voice_sos_webhook(
+    request: Request,
+    sessionId: str = Form(""),
+    isActive: str = Form("1"),
+    callerNumber: str = Form(""),
+    recordingUrl: str = Form(""),
+    clientRequestId: str = Form(""),
+):
+    """
+    Dedicated SOS call-in — does NOT route through helpline Q&A.
+    Immediate confirmation, then optional ~15s message after tone.
+    """
+    _ = (isActive, clientRequestId, request)
+    return _handle_voice_sos(
+        session_id=sessionId,
+        caller_number=callerNumber,
+        recording_url=recordingUrl,
     )
 
 

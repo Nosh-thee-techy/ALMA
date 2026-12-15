@@ -22,6 +22,7 @@ const COPY: Record<
     myCrops: string;
     climateHere: string;
     getBetter: string;
+    getHelp: string;
     talkAlma: string;
     almaListening: string;
     how: string;
@@ -46,6 +47,7 @@ const COPY: Record<
     myCrops: "Your crops, animals, gear",
     climateHere: "Climate here",
     getBetter: "How to get closer to READY",
+    getHelp: "Where to get help",
     talkAlma: "Talk to Alma",
     almaListening: "Alma is speaking…",
     how: "How to do it",
@@ -69,6 +71,7 @@ const COPY: Record<
     myCrops: "Mazao, wanyama, vifaa vyako",
     climateHere: "Hali ya hewa hapa",
     getBetter: "Jinsi ya kufika READY",
+    getHelp: "Wapi kupata msaada",
     talkAlma: "Ongea na Alma",
     almaListening: "Alma anazungumza…",
     how: "Jinsi ya kufanya",
@@ -92,6 +95,7 @@ const COPY: Record<
     myCrops: "Crops, animals, gear",
     climateHere: "Climate here",
     getBetter: "Toward READY",
+    getHelp: "Where to get help",
     talkAlma: "Talk to Alma",
     almaListening: "Alma is speaking…",
     how: "How",
@@ -115,6 +119,7 @@ const COPY: Record<
     myCrops: "Midhaan, horii, meeshaa",
     climateHere: "Haala qilleensaa",
     getBetter: "Gara READY",
+    getHelp: "Eessa gargaarsa",
     talkAlma: "Alma waliin dubbadhu",
     almaListening: "Alma dubbachaa jirti…",
     how: "Akkamitti",
@@ -138,6 +143,7 @@ const COPY: Record<
     myCrops: "ሰብል፣ እንስሳ፣ መሣሪያ",
     climateHere: "የአየር ሁኔታ",
     getBetter: "ወደ READY",
+    getHelp: "እርዳታ የት",
     talkAlma: "ከአልማ ተነጋገር",
     almaListening: "አልማ ትናገራለች…",
     how: "እንዴት",

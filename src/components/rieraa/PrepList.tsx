@@ -24,6 +24,10 @@ type PrepPayload = {
   honesty?: string;
   done?: number;
   total?: number;
+  how_to_get_better?: string;
+  situation_label?: string;
+  where_to_get_help?: { name?: string; line?: string };
+  data_quality?: string;
 };
 
 const SESSION_KEY = "rieraa.prep.session.v1";
@@ -142,6 +146,18 @@ export function PrepList({
 
       {prep?.playbook_line ? (
         <p className="mt-6 max-w-2xl text-lg font-medium leading-snug">{prep.playbook_line}</p>
+      ) : null}
+      {prep?.situation_label ? (
+        <p className="mt-3 max-w-2xl text-sm font-bold">{prep.situation_label}</p>
+      ) : null}
+      {prep?.how_to_get_better ? (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed">{prep.how_to_get_better}</p>
+      ) : null}
+      {prep?.where_to_get_help?.line ? (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed">
+          <span className="font-bold">{prep.where_to_get_help.name || "Help"} · </span>
+          {prep.where_to_get_help.line}
+        </p>
       ) : null}
 
       {failed ? (

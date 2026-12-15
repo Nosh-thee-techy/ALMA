@@ -28,7 +28,11 @@ function BeforeBody() {
   const [honesty, setHonesty] = useState("Seeded policy data until live feeds are wired.");
 
   useEffect(() => {
-    fetch(`${engineBaseUrl()}/api/rieraa/why-no-rains`)
+    const whyQs = new URLSearchParams();
+    if (wardId) whyQs.set("ward_id", wardId);
+    if (areaId) whyQs.set("area_id", areaId);
+    if (role) whyQs.set("role", role);
+    fetch(`${engineBaseUrl()}/api/rieraa/why-no-rains?${whyQs.toString()}`)
       .then((r) => r.json())
       .then(setWhy)
       .catch(() =>
@@ -45,7 +49,7 @@ function BeforeBody() {
         if (j.honesty) setHonesty(j.honesty);
       })
       .catch(() => setProjects([]));
-  }, []);
+  }, [wardId, areaId, role]);
 
   return (
     <div className="space-y-16">
@@ -57,10 +61,16 @@ function BeforeBody() {
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{stageBlurb("before")}</p>
       </header>
 
-      <SignLayer tier="watch" visible={signOn} />
+      <SignLayer tier="watch" visible={signOn} phase="prep" />
       <WhyNoRains why={why} />
       <PrepList role={role || "farmer"} phase="prep" wardId={wardId} />
-      <AskAlma wardName={wardName} defaultMode="readiness" />
+      <AskAlma
+        wardName={wardName}
+        wardId={wardId}
+        areaId={areaId}
+        role={role || "farmer"}
+        defaultMode="readiness"
+      />
       <PolicyBoard
         projects={
           areaId === "nairobi"

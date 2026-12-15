@@ -38,7 +38,9 @@ export function PolicyBoard({
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Paper vs field</h2>
           <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
             What the county said it would build in {wardName}, next to what a walk on the ground
-            still finds. Seeded ELMA rows — not a live IFMIS scrape.
+            still finds. Seeded ELMA rows — not a live IFMIS scrape. For agronomy or drought
+            windows, go to ward extension, county agriculture, NDMA, or Kenya Met — not this
+            paper list.
           </p>
         </div>
         <HonestyNote>{honesty}</HonestyNote>
