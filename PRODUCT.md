@@ -8,37 +8,50 @@ web
 
 ## Users
 
-**Public / last-mile:** Market traders, farmers, students, pastoralists, and Deaf / hard-of-hearing people using Rieraa’s Before / During / After stages. SOS is never behind an account.
+**Primary — Organizations:** County disaster officers, NGO responders, and desk operators who run early action from a laptop. They sign in (existing ALMA desk auth) and then work the platform.
 
-**Operational:** County disaster officers, NGO responders (ALMA desk), and verifier / insurer roles (Aetheris sandbox audit). Optional workspace login for the desk only.
+**Primary — Innovations:** Builders and partners who wire farmer readiness, last-mile channels (SMS/USSD/voice/sign), and new climate tools into the same Before / During / After timeline.
+
+**Public / last-mile (not the marketing homepage):** Market traders, farmers, students, pastoralists, and Deaf / hard-of-hearing people reach help through ungated SOS and optional public stage deep links. SOS is never behind an account.
+
+*(inferred from explicit 2026-12-15 IA brief: two audiences on the marketing site; persona dump is not the homepage.)*
 
 ## Product Purpose
 
-Rieraa is one climate-resilience platform for the Omo–Turkana basin, organized around three lifecycle stages — Before, During, and After a climatic event (or a non-event, when expected rains do not arrive).
+Rieraa helps **organizations** and **innovations** work one climate-resilience timeline — Before (prepare), During (respond), After (recover) — for the Omo–Turkana basin and rain-only expansion areas such as Nairobi.
 
-ALMA, ELMA, Aetheris, and the sign-language layer are engines *inside* those stages, not separate apps. ALMA still turns upstream rainfall and Gibe III release pressure into compound risk and last-mile playbooks. SOS stays zero-friction: web `/sos`, USSD `*384*96429#`, and dedicated voice.
+The public **marketing landing is not the platform**. A visitor sees a short story and a simple sign-in; after sign-in they enter the desk (`/home`) where Before / During / After and operating area (Omo vs Nairobi) live.
+
+ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those stages, not separate apps. SOS stays zero-friction: web `/sos`, USSD `*384*96429#`, and dedicated voice.
 
 ## Positioning
 
-**True Dual-Trigger Compound Risk Intelligence:** Neighboring systems typically monitor either upstream rainfall or static reservoir levels. ALMA models the spatial and temporal collision of upstream rainfall runoff and Gibe III dam spillway releases into a single 24-hour arrival window.
+**True Dual-Trigger Compound Risk Intelligence:** Neighboring systems typically monitor either upstream rainfall or static reservoir levels. ALMA models the spatial and temporal collision of upstream rainfall runoff and Gibe III dam spillway releases into a single 24-hour arrival window. Rain-only areas (e.g. Nairobi) drop the dam from the operating picture.
 
 **Detect-to-Action Pipeline:** Instead of broadcasting generic panic warnings ("Floods coming"), ALMA calculates safe, high-ground grazing corridors (via satellite NDVI) and delivers sector-specific, multi-lingual action playbooks directly over zero-internet SMS/USSD.
 
 ## Operating Context
 
+- **Marketing (`/`):** Short public site. Two audiences (organizations, innovations). Timeline named as the way of working — not three giant stage buttons as the only door.
+- **Platform (after ALMA desk sign-in, `/home`):** Operator desk. Before / During / After and area (Omo–Turkana rain+dam vs Nairobi rain-only) live here.
+- **Public ungated SOS (`/sos`):** Always available, no login wall. Small persistent SOS path from marketing.
+- **Public stage deep links (`/before`, `/during`, `/after`):** May remain; they are not the landing.
 - Cross-border Omo–Turkana pilot (Kenya / Ethiopia sides), with expansion zones signaled for Tana River System and Northern Arid Lands.
-- Operator workflows: Dashboard compound-risk overview, Alerts Log with verification loop, Communities status, Simulator for alert fan-out rehearsal, Sector Guidance playbooks.
 - Last-mile channels: SMS, USSD (`*384*96428#`), dashboard, and radio-oriented delivery in the alert model.
 - Prototype / hackathon deployment: mock rainfall modeled on CHIRPS-style estimates; dam reservoir levels are simulated/estimated, not live telemetry.
+- Telegram bot: webhook is ready; token is not invented. Live bot stays off until the operator supplies `TELEGRAM_BOT_TOKEN`.
 
 ## Capabilities and Constraints
 
 - Dual-trigger compound risk tiers (Safe / Watch / Warning / Severe / Compound) shared across Dashboard, Communities, and Sector Guidance.
+- `rain_dam` vs `rain_only` hazard modes must remain honest: Nairobi has no dam in the picture.
 - Sector playbooks for Agriculture, Livestock, Fisheries, and Health, driven by the same compound-risk source of truth.
+- Prep catalog, Sauti (voice) / Sign layer, and ungated SOS must not be destroyed by information-architecture work.
 - Alert simulator with demo SMS dispatch (Africa's Talking sandbox when credentials exist; otherwise clearly labeled demo/simulation mode).
 - Alerts Log verification states: Unconfirmed (model estimate), Confirmed (field report), False alarm.
 - Domain terminology that must remain precise: Compound Risk, Hydrograph, Propagation Delay, NDVI Forage Index, Sector Playbooks.
 - Constraint: do not invent live dam telemetry access; keep mock vs real feeds visually and copy-wise distinct.
+- Auth: keep existing ALMA desk local-storage workspace auth; do not invent a new identity provider.
 
 ## Brand Commitments
 
@@ -47,6 +60,7 @@ ALMA, ELMA, Aetheris, and the sign-language layer are engines *inside* those sta
 - Persona: active Early Action — not a passive monitoring dashboard, not a donor brochure.
 - Secondary line: Omo River – Lake Turkana.
 - Low-bandwidth first: USSD/SMS feature-phone accessibility (`*384*96428#`) and ungated SOS (`*384*96429#`) stay front and center.
+- Homepage is marketing, not a maze of stage buttons or a vertical “who is this for” persona dump.
 
 ## Evidence on Hand
 
@@ -62,7 +76,8 @@ ALMA, ELMA, Aetheris, and the sign-language layer are engines *inside* those sta
 3. **Honest telemetry** — label simulations and mocks explicitly; never imply live dam feeds the prototype does not have.
 4. **Low-bandwidth parity** — feature-phone SMS/USSD is a first-class surface, not a footnote to the dashboard.
 5. **Domain language stays precise** — keep Compound Risk, Hydrograph, Propagation Delay, NDVI Forage Index, and Sector Playbooks intact.
+6. **Landing is not the desk** — visitors sign in simply, then operate; SOS stays public.
 
 ## Accessibility & Inclusion
 
-Last-mile users are often feature-phone-reliant with intermittent or no internet; SMS/USSD (`*384*96428#`) and clear, sector-specific guidance are accessibility requirements for the product, not optional extras. Multi-lingual playbook delivery is a stated product direction; exact languages and copy sets are not yet locked as production assets in this repo.
+Last-mile users are often feature-phone-reliant with intermittent or no internet; SMS/USSD (`*384*96428#`) and clear, sector-specific guidance are accessibility requirements for the product, not optional extras. Multi-lingual playbook delivery is a stated product direction; exact languages and copy sets are not yet locked as production assets in this repo. Sign language is a first-class channel inside the stages. Ungated SOS must remain usable without an account or role picker.
