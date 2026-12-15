@@ -39,6 +39,12 @@ class PhoneVoiceIn(BaseModel):
     reset: bool = False
 
 
+class PhoneVoiceSosIn(BaseModel):
+    session_id: str | None = None
+    phone: str = Field(..., min_length=8)
+    recording_url: str = ""
+
+
 class PhoneVoiceQaIn(BaseModel):
     session_id: str | None = None
     phone: str = Field(..., min_length=8)
@@ -127,6 +133,16 @@ def phone_voice(body: PhoneVoiceIn):
         question_text=body.question_text,
         lang=body.lang,
         reset=body.reset,
+    )
+
+
+@router.post("/api/simulator/phone/voice-sos")
+def phone_voice_sos(body: PhoneVoiceSosIn):
+    """SOS voice sim — real /api/voice/sos. Toll-free AT is not live."""
+    return phone_simulator.simulate_voice_sos(
+        session_id=body.session_id,
+        phone=body.phone,
+        recording_url=body.recording_url,
     )
 
 

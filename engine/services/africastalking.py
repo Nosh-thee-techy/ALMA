@@ -153,3 +153,79 @@ def dispatch(phone: str, message: str, channel: str = "sms") -> dict[str, Any]:
     if channel == "both":
         return {"sms": send_sms(phone, message), "whatsapp": send_wa(phone, message)}
     return {"sms": send_sms(phone, message), "whatsapp": None}
+
+
+def make_call(phone: str, client_request_id: str | None = None) -> dict[str, Any]:
+    """Outbound Africa's Talking Voice.
+
+    Stubbed by default — never reports live without a real AT response.
+    Toll-free AT is not live. Set AT credentials and ALMA_VOICE_LIVE_CALLS=true
+    to place real calls.
+    """
+    voice_from = os.getenv("AT_VOICE_NUMBER", "").strip()
+    live_flag = os.getenv("ALMA_VOICE_LIVE_CALLS", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+    if not live_flag or not AT_API_KEY or not AT_USERNAME or not voice_from:
+        return {
+            "mode": "demo",
+            "channel": "voice",
+            "to": phone,
+            "clientRequestId": client_request_id,
+            "note": (
+                "Outbound AT Voice is simulated. Toll-free is not live. "
+                "Set AT credentials and ALMA_VOICE_LIVE_CALLS=true to place real calls."
+            ),
+        }
+
+    url = (os.getenv("AT_VOICE_URL") or "https://voice.africastalking.com/call").strip()
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            res = client.post(
+                url,
+                data={
+                    "username": AT_USERNAME,
+                    "from": voice_from,
+                    "to": phone,
+                    "clientRequestId": client_request_id or "",
+                },
+                headers={
+                    "apiKey": AT_API_KEY,
+                    "Accept": "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+            )
+    except httpx.HTTPError as exc:
+        return {
+            "mode": "error",
+            "channel": "voice",
+            "to": phone,
+            "status": 0,
+            "body": str(exc)[:300],
+            "note": "Africa's Talking Voice request failed — not a live call.",
+        }
+    if res.status_code >= 400:
+        return {
+            "mode": "error",
+            "channel": "voice",
+            "to": phone,
+            "status": res.status_code,
+            "body": (res.text or "")[:300],
+            "note": "Africa's Talking Voice rejected the call — not live.",
+        }
+    body: Any = {}
+    try:
+        body = res.json() if res.content else {}
+    except Exception:
+        body = {"raw": (res.text or "")[:200]}
+    return {
+        "mode": "live",
+        "channel": "voice",
+        "to": phone,
+        "status": res.status_code,
+        "body": body,
+        "clientRequestId": client_request_id,
+    }

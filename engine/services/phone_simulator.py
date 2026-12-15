@@ -128,6 +128,41 @@ def simulate_voice(
         "ward": ward,
         "parsed": parsed,
         "conversation": session_store.get_voice_conversation(sid),
+        "endpoint": "/api/voice",
+        "line": "helpline",
+        "honesty": "Simulated inbound helpline IVR. Toll-free AT is not live.",
+    }
+
+
+def simulate_voice_sos(
+    *,
+    session_id: str | None = None,
+    phone: str,
+    recording_url: str = "",
+) -> dict[str, Any]:
+    """Same SOS IVR as POST /api/voice/sos. Nested TestClient deadlocks uvicorn."""
+    from routes.voice import _handle_voice_sos
+
+    sid = (session_id or "").strip() or f"sim-sos-call-{uuid.uuid4().hex[:10]}"
+    res = _handle_voice_sos(
+        session_id=sid,
+        caller_number=phone,
+        recording_url=(recording_url or "").strip(),
+    )
+    xml = res.body.decode() if res.body else ""
+    parsed = parse_voice_xml(xml)
+    return {
+        "ok": res.status_code < 400,
+        "status": res.status_code,
+        "session_id": sid,
+        "ward": None,
+        "parsed": parsed,
+        "endpoint": "/api/voice/sos",
+        "line": "sos",
+        "honesty": (
+            "Simulated SOS voice call against /api/voice/sos. "
+            "Toll-free Africa's Talking is not live."
+        ),
     }
 
 

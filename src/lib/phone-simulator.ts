@@ -93,6 +93,21 @@ export function simVoice(params: {
   });
 }
 
+export function simVoiceSos(params: {
+  sessionId?: string;
+  phone: string;
+  recordingUrl?: string;
+}) {
+  return postJson<VoiceSimResult & { endpoint?: string; honesty?: string; line?: string }>(
+    "/api/simulator/phone/voice-sos",
+    {
+      session_id: params.sessionId,
+      phone: params.phone,
+      recording_url: params.recordingUrl ?? "",
+    },
+  );
+}
+
 export function simVoiceQa(params: {
   sessionId?: string;
   phone: string;

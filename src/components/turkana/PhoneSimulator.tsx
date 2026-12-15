@@ -22,6 +22,7 @@ import {
   sendSimSms,
   simUssd,
   simVoice,
+  simVoiceSos,
   type VoiceSimResult,
 } from "@/lib/phone-simulator";
 import { smsShortcode } from "@/lib/sms-shortcode";
@@ -65,6 +66,7 @@ export function PhoneSimulator() {
 
   // Voice
   const [callActive, setCallActive] = useState(false);
+  const [callKind, setCallKind] = useState<"helpline" | "sos">("helpline");
   const [voiceSession, setVoiceSession] = useState<string | undefined>();
   const [voiceScreen, setVoiceScreen] = useState("Press green to call ALMA helpline.");
   const [voiceState, setVoiceState] = useState<VoiceSimResult["parsed"] | null>(null);
@@ -110,12 +112,17 @@ export function PhoneSimulator() {
 
   const resetCall = useCallback(async () => {
     setCallActive(false);
+    setCallKind("helpline");
     setVoiceSession(undefined);
     setVoiceState(null);
     setQuestionDraft("");
     setTurnCount(0);
-    setVoiceScreen("Press green to call ALMA helpline.");
-  }, []);
+    setVoiceScreen(
+      callKind === "sos"
+        ? "Press green to simulate SOS voice. Toll-free AT is not live."
+        : "Press green to call ALMA helpline.",
+    );
+  }, [callKind]);
 
   useEffect(() => {
     if ((mode === "ussd" || mode === "sos") && engineUp) void resetUssd();
@@ -223,8 +230,45 @@ export function PhoneSimulator() {
     }
   }
 
+  async function sosVoiceRequest(recordingUrl = "") {
+    try {
+      const res = await simVoiceSos({
+        sessionId: voiceSession,
+        phone,
+        recordingUrl,
+      });
+      setVoiceSession(res.session_id);
+      setVoiceState(res.parsed);
+      const honesty = res.honesty || "Toll-free AT is not live.";
+      setVoiceScreen(`${res.parsed.text || "…"}\n\n${honesty}`);
+      if (res.parsed.end_call) setCallActive(false);
+      return res;
+    } catch (e) {
+      toast.error("SOS voice sim failed", {
+        description: e instanceof Error ? e.message : "Failed",
+      });
+      return null;
+    }
+  }
+
   async function voiceRequest(params: { digit?: string; questionText?: string; reset?: boolean }) {
     try {
+      if (callKind === "sos") {
+        const res = await simVoiceSos({
+          sessionId: voiceSession,
+          phone,
+          recordingUrl: params.questionText
+            ? `sim://sos-note?q=${encodeURIComponent(params.questionText)}`
+            : "",
+        });
+        setVoiceSession(res.session_id);
+        setVoiceState(res.parsed);
+        setVoiceScreen(
+          `${res.parsed.text || "…"}\n\n${res.honesty || "SOS voice sim. Toll-free AT is not live."}`,
+        );
+        if (res.parsed.end_call) setCallActive(false);
+        return res;
+      }
       const res = await simVoice({
         sessionId: voiceSession,
         phone,
@@ -248,8 +292,28 @@ export function PhoneSimulator() {
 
   async function startCall() {
     if (callActive) return;
+    setCallKind("helpline");
     setCallActive(true);
     await voiceRequest({ reset: true });
+  }
+
+  async function startSosVoice() {
+    setCallKind("sos");
+    setCallActive(true);
+    setVoiceScreen("Connecting SOS voice (sim)…");
+    try {
+      const res = await simVoiceSos({ phone });
+      setVoiceSession(res.session_id);
+      setVoiceState(res.parsed);
+      setVoiceScreen(
+        `${res.parsed.text || "…"}\n\n${res.honesty || "SOS voice sim. Toll-free AT is not live."}`,
+      );
+    } catch (e) {
+      toast.error("SOS voice sim failed", {
+        description: e instanceof Error ? e.message : "Failed",
+      });
+      setCallActive(false);
+    }
   }
 
   async function endCall() {
@@ -364,7 +428,11 @@ export function PhoneSimulator() {
   const phoneFooter =
     mode === "call" && callActive && voiceState?.needs_record ? (
       <div className="space-y-1">
-        <p className="text-[9px] text-lime-300/70">Type your question (simulates STT):</p>
+        <p className="text-[9px] text-lime-300/70">
+          {callKind === "sos"
+            ? "Leave a short SOS message (simulates recording):"
+            : "Type your question (simulates STT):"}
+        </p>
         <input
           className="w-full rounded border border-lime-800 bg-[#0f1f0f] px-2 py-1 text-[10px] text-lime-100"
           value={questionDraft}
@@ -603,6 +671,13 @@ export function PhoneSimulator() {
                 <RefreshCw className="mr-1.5 h-4 w-4" />
                 New SOS session
               </Button>
+              <p className="text-xs text-muted-foreground">
+                Toll-free AT voice is not live. The button below hits real{" "}
+                <code className="rounded bg-muted px-1">/api/voice/sos</code> in this simulator.
+              </p>
+              <Button type="button" size="sm" onClick={() => void startSosVoice()}>
+                Simulate SOS voice call
+              </Button>
             </TabsContent>
 
             <TabsContent value="telegram" className="mt-4 space-y-3">
@@ -641,7 +716,9 @@ export function PhoneSimulator() {
 
             <TabsContent value="call" className="mt-4 space-y-3">
               <p className="text-sm text-muted-foreground">
-                Simulates inbound helpline IVR. Press green to connect, then keypad digits.
+                Helpline IVR is a simulator. SOS voice hits real{" "}
+                <code className="rounded bg-muted px-1">/api/voice/sos</code>. Toll-free AT is not
+                live.
               </p>
               <ul className="space-y-1 text-xs text-muted-foreground">
                 <li>1 — Live risk · 2 — What to do · 3 — River report</li>
@@ -653,7 +730,10 @@ export function PhoneSimulator() {
               </ul>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" onClick={() => void startCall()}>
-                  Start call
+                  Start helpline
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => void startSosVoice()}>
+                  SOS voice (sim)
                 </Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => void endCall()}>
                   End call
@@ -673,7 +753,7 @@ export function PhoneSimulator() {
           </Tabs>
         </div>
       </div>
-      <SignLayer tier="watch" visible={signOn} />
+      <SignLayer tier="watch" visible={signOn} phase="sos" />
     </div>
   );
 }
