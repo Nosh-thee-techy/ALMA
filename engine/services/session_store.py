@@ -341,7 +341,7 @@ def upsert_after_farmer(demo: dict[str, Any]) -> None:
                 demo["phone"],
                 demo["zone_id"],
                 demo.get("crop") or "maize",
-                demo.get("cooperative_id") or "demo-coop-kalokol",
+                demo.get("cooperative_id") or "demo-coop-juja",
                 demo.get("lang") or "en",
                 json.dumps(demo.get("base") or {}),
                 now,

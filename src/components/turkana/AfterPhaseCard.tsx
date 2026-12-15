@@ -29,8 +29,8 @@ export type AfterPayload = {
 
 const COPY = {
   en: {
-    title: "After the flood (maize)",
-    fireHint: "No flood event yet. Ask the desk to fire the trigger, or use the demo control on After.",
+    title: "After the rains (Juja farm)",
+    fireHint: "No flood event yet. Ask the desk to fire the Juja trigger, or use the demo control on After.",
     payout: "Prototype payout",
     loan: "Loan relief (simulated)",
     todo: "To do",
@@ -41,8 +41,8 @@ const COPY = {
     progress: "Steps done",
   },
   sw: {
-    title: "Baada ya mafuriko (mahindi)",
-    fireHint: "Hakuna tukio bado. Dawati linaweza kuwasha kichocheo.",
+    title: "Baada ya mvua (shamba Juja)",
+    fireHint: "Hakuna tukio bado. Dawati linaweza kuwasha kichocheo cha Juja.",
     payout: "Malipo ya mfano",
     loan: "Kupumzisha mkopo (mfano)",
     todo: "Bado",

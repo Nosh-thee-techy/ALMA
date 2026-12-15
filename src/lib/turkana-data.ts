@@ -306,6 +306,27 @@ export const communities: Community[] = [
     y: 90,
   },
   {
+    id: "c-juja",
+    areaId: "nairobi",
+    name: "Juja",
+    region: "Kenya",
+    side: "turkana",
+    population: 156000,
+    households: 28000,
+    primaryLivelihood: "Maize, vegetables, and mixed farms",
+    areaLabel: "Juja · Kiambu peri-urban farms",
+    exposureNote:
+      "Working plots along the Thika Road corridor. Flooded fields from rain and blocked drainage — no dam in this picture.",
+    distanceFromDamKm: 0,
+    distanceFromCatchmentKm: 0,
+    rainEtaHours: 2,
+    damEtaHours: 0,
+    tier: "watch",
+    lastAlert: "—",
+    x: 55,
+    y: 28,
+  },
+  {
     id: "c8",
     areaId: "nairobi",
     name: "Mathare",
@@ -544,10 +565,10 @@ export const OPERATING_AREAS: {
   },
   {
     id: "nairobi",
-    label: "Nairobi (urban rain)",
-    short: "Nairobi",
+    label: "Nairobi / Juja (rain)",
+    short: "Juja",
     hazardMode: "rain_only",
-    note: "Flash flood and drainage — no dam",
+    note: "Peri-urban farms and city drains — no dam",
   },
 ];
 
@@ -561,10 +582,10 @@ export const pilots: Pilot[] = [
   },
   {
     id: "nairobi",
-    label: "Nairobi — urban rain (Active)",
+    label: "Nairobi / Juja — rain farms (Active)",
     active: true,
     hazardMode: "rain_only",
-    hazardFocus: "Urban flash flood and drainage. No dam in this operating picture.",
+    hazardFocus: "Juja peri-urban farms: rain, dry spell, flooded fields from blocked drains. No dam.",
   },
   {
     id: "tana-river",

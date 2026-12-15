@@ -548,9 +548,10 @@ def chat(
         system += " This is a phone call — greet briefly if they say hello, then answer."
     if mode == "readiness":
         system += (
-            " This is My Readiness — the AFTER of the flood cycle. "
-            "Before is prediction; during is SOS; after is what they must do and what they have done. "
-            "Speak like the SMS they already received: short tips, no dam percentages. "
+            " This is My Readiness for a Juja (Kiambu) farm — maize and vegetables. "
+            "Before is prepare for rain or dry spell; during is SOS; after is recover the plot. "
+            "Speak like the SMS they already received: short tips. Rain and blocked drainage, not a dam. "
+            "Never mention Gibe III, Kalokol, or Turkana unless the farmer asks. "
             "Tell them the next action, then mention USSD *384*96428# option 7 and voice press 6."
         )
 

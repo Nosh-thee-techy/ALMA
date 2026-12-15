@@ -42,6 +42,15 @@ class PrepHelpCatalogTests(unittest.TestCase):
         self.assertNotIn("gibe", (nbo.get("alma_line") or "").lower())
         nbo_blob = " ".join(nbo["next_moves"]).lower() + nbo["location_plain"].lower()
         self.assertIn("drain", nbo_blob)
+        juja = prep_help_card(
+            ward_id="juja",
+            role="farmer",
+            climate_state="wet_trend",
+        )
+        self.assertEqual(juja["location_id"], "nairobi")
+        self.assertEqual(juja["hazard_mode"], "rain_drainage")
+        self.assertNotIn("gibe", (juja.get("alma_line") or "").lower())
+        self.assertNotIn("kalokol", (juja.get("alma_line") or "").lower())
         self.assertEqual(omo["data_quality"], "seeded")
         self.assertEqual(nbo["data_quality"], "seeded")
         self.assertTrue(omo["not_live_api"])
@@ -49,6 +58,8 @@ class PrepHelpCatalogTests(unittest.TestCase):
 
     def test_nairobi_resolves_from_ward(self):
         self.assertEqual(resolve_location(ward_id="kibera"), "nairobi")
+        self.assertEqual(resolve_location(community="Juja"), "nairobi")
+        self.assertEqual(resolve_location(ward_id="juja"), "nairobi")
         self.assertEqual(resolve_location(community="Omorate"), "omo-turkana")
 
     def test_honesty_rejects_fake_api(self):

@@ -22,7 +22,7 @@ STEP_COPY: dict[str, dict[str, dict[str, str]]] = {
     "en": {
         "log_damage": {
             "title": "Confirm payout received and log field damage",
-            "how": "Note which maize rows were waterlogged. This payout is a prototype — not licensed insurance.",
+            "how": "Note which maize and vegetable beds were waterlogged on the Juja plot. This payout is a prototype — not licensed insurance.",
         },
         "loan_relief": {
             "title": "Confirm loan relief or restructure with the lender",
@@ -30,11 +30,11 @@ STEP_COPY: dict[str, dict[str, dict[str, str]]] = {
         },
         "replant": {
             "title": "Replant or recover the field using the recommended variety",
-            "how": "Check waterlogged parts. Replant quick-maturing maize within 3 weeks.",
+            "how": "Check waterlogged parts. Replant quick-maturing maize or sukuma within 3 weeks.",
         },
         "repair_field": {
             "title": "Repair drainage or field damage",
-            "how": "Dig drainage channels along the low side of your plot before the next rains.",
+            "how": "Dig drainage channels along the low side of the Juja plot before the next rains.",
         },
         "coop_log": {
             "title": "Log recovery with the cooperative",
@@ -71,24 +71,27 @@ DEMO_FARMERS: list[dict[str, Any]] = [
         "id": "demo-mz-1",
         "phone": "+254700001101",
         "name": "Amina (demo)",
-        "zone_id": "kalokol",
+        "zone_id": "juja",
         "crop": "maize",
+        "crops": ["maize", "vegetables"],
         "lang": "en",
     },
     {
         "id": "demo-mz-2",
         "phone": "+254700001102",
         "name": "Joseph (demo)",
-        "zone_id": "kalokol",
+        "zone_id": "juja",
         "crop": "maize",
+        "crops": ["maize"],
         "lang": "sw",
     },
     {
         "id": "demo-mz-3",
         "phone": "+254700001103",
         "name": "Mary (demo)",
-        "zone_id": "kalokol",
+        "zone_id": "juja",
         "crop": "maize",
+        "crops": ["maize", "vegetables"],
         "lang": "en",
     },
 ]
@@ -114,34 +117,21 @@ def _ensure_tables() -> None:
 
 
 def seed_demo_farmers() -> None:
-    """Insert labelled demo maize farmers. PIN 1234 on the readiness app."""
+    """Insert labelled demo Juja farmers. PIN 1234 on the readiness app."""
     _ensure_tables()
-    from services.farmer_readiness import _hash_pin
+    from services.farmer_readiness import ensure_juja_demo_farmers
 
+    ensure_juja_demo_farmers()
     for demo in DEMO_FARMERS:
-        session_store.upsert_after_farmer({**demo, "base": {}})
-        if not session_store.get_farmer(demo["phone"]):
-            pin_hash, salt = _hash_pin("1234")
-            session_store.upsert_farmer(
-                {
-                    "phoneNumber": demo["phone"],
-                    "pinHash": pin_hash,
-                    "pinSalt": salt,
-                    "community": "Kalokol",
-                    "cropTypes": ["maize"],
-                    "livestockTypes": [],
-                    "fisheryTypes": [],
-                    "sectorRoles": ["farmer"],
-                    "readinessChecklist": [],
-                    "createdAt": time.time(),
-                }
-            )
+        session_store.upsert_after_farmer(
+            {**demo, "cooperative_id": "demo-coop-juja", "base": {}}
+        )
 
 
-def fire_trigger(zone_id: str = "kalokol", actor: str = "demo") -> dict[str, Any]:
+def fire_trigger(zone_id: str = "juja", actor: str = "demo") -> dict[str, Any]:
     """
-    Demo control: one flood alert + simulated payout + loan relief + recovery
-    plan for every crops farmer in the zone.
+    Demo control: one rain-flood alert + simulated payout + loan relief + recovery
+    plan for every crops farmer in the Juja zone. Not a dam release.
     """
     seed_demo_farmers()
     now = time.time()
@@ -246,7 +236,7 @@ def farmer_payload(phone: str, lang: str | None = None) -> dict[str, Any]:
     verified = sum(1 for s in steps_out if s["state"] == "verified")
     total = len(steps_out)
     why = {
-        "en": "Recovery steps after the flood. Self-report, then an officer or lender verifies. Not a credit score.",
+        "en": "Recovery steps after rain flooded the Juja farm. Self-report, then an officer or lender verifies. Not a credit score.",
         "sw": "Hatua za uokoaji baada ya mafuriko. Si alama ya mkopo.",
     }[lang]
 
@@ -255,7 +245,7 @@ def farmer_payload(phone: str, lang: str | None = None) -> dict[str, Any]:
         "demo": True,
         "crops_only": True,
         "not_credit": True,
-        "honesty": "Maize After recovery. Prototype payouts. Not insurance and not a credit score.",
+        "honesty": "Juja farm After recovery. Prototype payouts. Not insurance and not a credit score.",
         "farmer": {
             "id": farmer["id"],
             "name": farmer["name"],
@@ -349,7 +339,7 @@ def verify_action(
     return farmer_payload(phone) if phone else {"ok": True}
 
 
-def desk_queue(zone_id: str = "kalokol") -> dict[str, Any]:
+def desk_queue(zone_id: str = "juja") -> dict[str, Any]:
     """Officer visit list: unfinished recovery steps for the active event."""
     _ensure_tables()
     seed_demo_farmers()

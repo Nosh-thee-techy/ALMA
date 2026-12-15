@@ -239,11 +239,11 @@ def readiness_sector_menu(lang: str) -> str:
 
 def readiness_crop_menu(lang: str) -> str:
     lines = {
-        "en": "CON Readiness — farmer first\n1. Maize\n2. Sorghum\n3. Other crops",
-        "sw": "CON Ready — mkulima kwanza\n1. Mahindi\n2. Mtama\n3. Mengine",
-        "trk": "CON Readiness — farmer\n1. Maize\n2. Sorghum\n3. Other",
-        "orm": "CON Qophiina — qonnaa\n1. Boqqolloo\n2. Mishinga\n3. Kan biraa",
-        "am": "CON Readiness — farmer\n1. Maize\n2. Sorghum\n3. Other",
+        "en": "CON Readiness — Juja farm\n1. Maize\n2. Vegetables\n3. Beans",
+        "sw": "CON Ready — shamba Juja\n1. Mahindi\n2. Mboga\n3. Maharagwe",
+        "trk": "CON Readiness — farmer\n1. Maize\n2. Vegetables\n3. Beans",
+        "orm": "CON Qophiina — qonnaa\n1. Boqqolloo\n2. Kuduraa\n3. Baaqelaa",
+        "am": "CON Readiness — farmer\n1. Maize\n2. Vegetables\n3. Beans",
     }
     return lines.get(lang) or lines["en"]
 

@@ -34,21 +34,22 @@ import { cn } from "@/lib/utils";
 type Mode = "ussd" | "sms" | "call" | "sos" | "telegram";
 
 const WARDS = [
-  { id: "kalokol", label: "Kalokol" },
+  { id: "juja", label: "Juja (Kiambu farms)" },
+  { id: "mathare", label: "Mathare" },
+  { id: "kibera", label: "Kibera" },
+  { id: "eastlands", label: "Eastlands" },
+  { id: "kalokol", label: "Kalokol (desk)" },
   { id: "kangatotha", label: "Kangatotha" },
   { id: "todonyang", label: "Todonyang" },
   { id: "nachukui", label: "Nachukui" },
   { id: "omorate", label: "Omorate" },
-  { id: "mathare", label: "Mathare" },
-  { id: "kibera", label: "Kibera" },
-  { id: "eastlands", label: "Eastlands" },
 ];
 
 export function PhoneSimulator() {
   const { signOn } = useRieraa();
   const [mode, setMode] = useState<Mode>("sms");
   const [phone, setPhone] = useState("+254700000001");
-  const [ward, setWard] = useState("kalokol");
+  const [ward, setWard] = useState("juja");
   const [lang, setLang] = useState<"en" | "sw">("sw");
   const [engineUp, setEngineUp] = useState<boolean | null>(null);
   const shortcode = smsShortcode;

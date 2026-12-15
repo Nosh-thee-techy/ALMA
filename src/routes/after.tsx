@@ -11,7 +11,7 @@ export const Route = createFileRoute("/after")({
       { title: "After — farmer recovery" },
       {
         name: "description",
-        content: "Farmer After: flood recovery steps, prototype payout, Sign. Same app as Readiness.",
+        content: "Farmer After in Juja: rain-flood recovery, prototype payout, Sign. Same app as Readiness.",
       },
     ],
   }),

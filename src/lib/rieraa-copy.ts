@@ -39,9 +39,9 @@ const ROLE_PREP: Record<RieraaRole, { before: string; during: string; after: str
     after: "Dry what can be saved. Log damaged stock. Ask the market committee about restocking help.",
   },
   farmer: {
-    before: "Bag seed and tools. Clear drains near river plots. Harvest if the 36-hour window is open.",
-    during: "Leave floodplain plots. Do not cross swollen channels.",
-    after: "Check soil crust and seed stores. Log what was lost before asking for recovery support.",
+    before: "Clear field and roadside drains. Bag maize and vegetable seed. Harvest if a 36-hour rain window is open.",
+    during: "Leave flooded beds. Do not wade roadside ditches or standing water on the plot.",
+    after: "Hose silt, replant when drains run, log what was lost with the cooperative.",
   },
   student: {
     before: "Know the dry commute. Note which roads flood. Keep school contacts off the phone-only cloud.",

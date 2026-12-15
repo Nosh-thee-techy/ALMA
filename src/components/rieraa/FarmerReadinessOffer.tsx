@@ -9,7 +9,7 @@ export function FarmerReadinessOffer({ compact = false }: { compact?: boolean })
       <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
         {compact
           ? `Your crops, animals, and this week’s actions. Same tips as SMS and USSD ${ussdDialCode}.`
-          : "This is the farmer dashboard: what the climate is doing to your plots, what to do this week, talk to Alma, or dial the feature phone. It is not the county desk, and it is not a Before/After toggle."}
+          : "This is the farmer dashboard for a Juja farm: rain, drainage, maize and vegetables, what to do this week, talk to Alma, or dial the feature phone. It is not the county dam desk."}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link

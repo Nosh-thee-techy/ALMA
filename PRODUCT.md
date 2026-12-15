@@ -16,7 +16,7 @@ web
 
 ## Product Purpose
 
-Rieraa helps **first-line responders and agricultural organizations**, and it helps **the farmer**, on one climate-resilience timeline — Before (prepare), During (respond), After (recover) — for the Omo–Turkana basin and rain-only expansion areas such as Nairobi.
+Rieraa helps **first-line responders and agricultural organizations**, and it helps **the farmer**, on one climate-resilience timeline — Before (prepare), During (respond), After (recover). The operator desk can watch Omo–Turkana (rain + dam). **The farmer app is a Juja (Kiambu) farm**: maize, vegetables, rain, drainage, and recovery — not Gibe III or Turkana flood-from-dam.
 
 The public **marketing landing is not the platform**. A visitor sees a short story and a simple sign-in; after sign-in they enter the desk (`/home`) where Before / During / After and operating area (Omo vs Nairobi) live.
 
@@ -32,7 +32,7 @@ ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those 
 
 - **Marketing (`/`):** Short public site. Two audiences, two doors: responders sign in to the desk; farmers open Readiness. No user-type toggle on one page.
 - **Platform (after ALMA desk sign-in, `/home`):** Operator desk. Before (prepare / climate) · During (respond / SOS) · After (recover / audit) and area (Omo–Turkana rain+dam vs Nairobi rain-only) live here. Those stages are not a second farmer checklist.
-- **Farmer Readiness (`/readiness`):** Farmer dashboard. Feature phone (`/phone`) is the last-mile channel for the same tips.
+- **Farmer Readiness (`/readiness`):** Farmer dashboard for a Juja peri-urban farm. Feature phone (`/phone`) is the last-mile channel for the same tips. Demo: Amina `+254700001101` PIN `1234`.
 - **Public ungated SOS (`/sos`):** Always available, no login wall. Small persistent SOS path from marketing.
 - **Public stage deep links (`/before`, `/during`, `/after`):** May remain; they are not the landing.
 - Cross-border Omo–Turkana pilot (Kenya / Ethiopia sides), with expansion zones signaled for Tana River System and Northern Arid Lands.

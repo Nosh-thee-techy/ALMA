@@ -45,12 +45,12 @@ export function AfterPhaseDesk() {
       const res = await fetch(`${engineBaseUrl()}/api/after/fire`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ zone_id: "kalokol", actor: "desk" }),
+        body: JSON.stringify({ zone_id: "juja", actor: "desk" }),
       });
       const json = await res.json();
       setNote(
         json.ok
-          ? `Trigger fired for ${json.farmers} maize farmers. Prototype payout ${json.payout_kes} KES pending.`
+          ? `Trigger fired for ${json.farmers} Juja farmers. Prototype payout ${json.payout_kes} KES pending.`
           : "Could not fire the trigger.",
       );
       load();
@@ -87,8 +87,8 @@ export function AfterPhaseDesk() {
         Maize recovery queue
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Fire the Kalokol flood trigger, then verify steps. Farmers see the plan on After — not on this desk.
-        Demo PIN 1234: Amina +254700001101.
+        Fire the Juja rain-flood trigger, then verify steps. Farmers see the plan on After — not on this desk.
+        Demo PIN 1234: Amina +254700001101 (Juja farm).
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button

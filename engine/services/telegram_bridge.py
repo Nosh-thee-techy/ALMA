@@ -343,7 +343,7 @@ def _help_card(audience: str | None) -> dict[str, Any]:
         reply = (
             "Farmer Readiness on Telegram — same catalog as USSD *384*96428# option 7.\n"
             "/prep this week · /help where to get help · /risk · /sos\n"
-            "/ward Kalokol to set place. KALRO / NDMA pointers are seeded, not a live API."
+            "/ward Juja to set a farm place. KALRO / Kiambu agriculture pointers are seeded, not a live API."
         )
     elif audience == "responder":
         reply = (
@@ -363,7 +363,7 @@ def _help_card(audience: str | None) -> dict[str, Any]:
 
 def _who(rec: dict[str, Any]) -> dict[str, Any]:
     aud = rec.get("audience") or "unpicked"
-    ward = rec.get("community") or rec.get("ward_id") or "Kalokol (default)"
+    ward = rec.get("community") or rec.get("ward_id") or "Juja (default)"
     watch = "on" if rec.get("subscribed") else "off"
     return {
         "kind": "who",

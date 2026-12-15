@@ -75,7 +75,7 @@ export type SignCatalog = {
 };
 
 const HONESTY =
-  "Not a certified interpreter. Captions are the source of truth. Catalog-mapped glosses — not extracted How2Sign video.";
+  "Not a certified interpreter. Captions are the source of truth. Posed concept signer — not a How2Sign video, not neural ASL.";
 
 const FALLBACK_INTENTS: SignIntent[] = [
   {
@@ -254,7 +254,32 @@ export const FALLBACK_SIGN_CATALOG: SignCatalog = {
   ok: true,
   intents: FALLBACK_INTENTS,
   pose_map: {},
-  citations: [],
+  citations: [
+    {
+      id: "openasl",
+      title: "OpenASL",
+      url: "https://github.com/chevaliernoir/OpenASL",
+      role: "Sentence genre citation. Videos not vendored.",
+    },
+    {
+      id: "youtube_asl",
+      title: "YouTube-ASL (Google)",
+      url: "https://arxiv.org/abs/2306.15162",
+      role: "How-to caption pattern. Videos not vendored.",
+    },
+    {
+      id: "asl_citizen",
+      title: "ASL Citizen",
+      url: "https://www.aslcitizen.com/",
+      role: "Isolated-sign gloss overlap. Clips not vendored.",
+    },
+    {
+      id: "how2sign",
+      title: "How2Sign",
+      url: "https://how2sign.github.io/",
+      role: "Citation only. Videos not embedded.",
+    },
+  ],
   honesty: HONESTY,
   data_quality: "offline_fallback",
   not_certified_interpreter: true,

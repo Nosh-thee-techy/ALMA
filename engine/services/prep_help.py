@@ -38,6 +38,15 @@ HELP_SOURCES: dict[str, dict[str, str]] = {
             "Walk to the ward agricultural or livestock desk. We do not invent a phone number."
         ),
     },
+    "kiambu_agri": {
+        "id": "kiambu_agri",
+        "name": "Kiambu County agriculture",
+        "full": "Kiambu County agriculture / Juja ward extension",
+        "where": (
+            "Ask Kiambu County agriculture or the Juja ward extension desk. "
+            "We do not invent a phone number."
+        ),
+    },
     "county": {
         "id": "county",
         "name": "County agriculture / disaster office",
@@ -84,7 +93,7 @@ HELP_SOURCES: dict[str, dict[str, str]] = {
     },
 }
 
-NAIROBI_WARDS = frozenset({"mathare", "kibera", "eastlands"})
+NAIROBI_WARDS = frozenset({"mathare", "kibera", "eastlands", "juja", "ruiru", "thika", "kiambu"})
 ETHIOPIA_WARDS = frozenset({"omorate", "kalam"})
 OMO_TURKANA_WARDS = frozenset(
     {
@@ -114,14 +123,14 @@ LOCATIONS: dict[str, dict[str, Any]] = {
     },
     "nairobi": {
         "id": "nairobi",
-        "label": "Nairobi",
+        "label": "Juja · Kiambu farms",
         "hazard_mode": "rain_drainage",
         "plain": (
-            "Urban rain and blocked drains — no reservoir release in this picture. "
-            "Growers keep plots, sacks, and roadside gardens."
+            "Peri-urban farms around Juja: rain, dry spell, and flooded fields from blocked drains. "
+            "No reservoir release in this picture. Maize, sukuma, tomatoes, and mixed plots."
         ),
-        "livelihoods": ("urban_grower", "farmer", "trader"),
-        "help_default": "ward_extension",
+        "livelihoods": ("farmer", "urban_grower", "trader"),
+        "help_default": "kiambu_agri",
     },
 }
 
@@ -197,17 +206,17 @@ LOCATION_PREP_TASKS: dict[str, dict[str, dict[str, list[tuple[str, str]]]]] = {
             "before": [
                 (
                     "farmer:nbo-drain",
-                    "Clear plot and lane drains — Nairobi flooding is rain and blocked drainage, not a dam.",
+                    "Clear field and roadside drains — Juja flooding is rain and blocked drainage, not a dam.",
                 ),
                 (
                     "farmer:nbo-bags",
-                    "Lift sack gardens and seed off the lane before the next storm.",
+                    "Lift maize sacks and vegetable seed off the low side before the next storm.",
                 ),
             ],
             "after": [
                 (
                     "farmer:nbo-mud",
-                    "Hose silt off beds. Replant only when the lane drain runs. Ask city agriculture, not a yield app.",
+                    "Hose silt off maize and sukuma beds. Replant only when the drain runs. Ask Kiambu agriculture, not a yield app.",
                 ),
             ],
         },
@@ -332,11 +341,11 @@ _CARDS: dict[tuple[str, str, str], dict[str, str]] = {
     },
     # --- Nairobi: rain + drainage ---
     ("nairobi", "rains_not_here", "farmer"): {
-        "you_are": "Expected rains have not arrived on this estate. Drains may still be silted.",
-        "you_should": "Keep sack gardens watered from a known tap window. Clear the lane drain anyway.",
-        "next": "Mulch beds. Share a tap window. Unblock the plot drain before the next storm.",
-        "better": "Nairobi City County agriculture / ward extension. KALRO-style urban horticulture notes — not a live feed.",
-        "help": "kalro",
+        "you_are": "Expected rains have not arrived on your Juja plots. Drains may still be silted.",
+        "you_should": "Keep maize and vegetables watered from a known turn. Clear field drains anyway.",
+        "next": "Mulch beds. Share an irrigation turn. Unblock the plot drain before the next storm.",
+        "better": "Kiambu County agriculture / Juja ward extension. KALRO-style notes — not a live feed.",
+        "help": "kiambu_agri",
     },
     ("nairobi", "rains_not_here", "trader"): {
         "you_are": "A dry stall week — customers stay home when rains fail, drains still clog later.",
@@ -353,11 +362,11 @@ _CARDS: dict[tuple[str, str, str], dict[str, str]] = {
         "help": "ward_extension",
     },
     ("nairobi", "rains_coming", "farmer"): {
-        "you_are": "Rains may still hit this estate. Flooding here is rain and blocked drains, not a dam.",
-        "you_should": "Clear plot and lane drains. Lift bags off the lane.",
-        "next": "Open the lane drain. Lift sack gardens and seed onto a rack.",
-        "better": "City agriculture / ward extension. KALRO-style drainage notes, not a yield app.",
-        "help": "ward_extension",
+        "you_are": "Rains may still hit your Juja farm. Flooding here is rain and blocked drains, not a dam.",
+        "you_should": "Clear field and roadside drains. Lift seed and harvested maize off the wet side.",
+        "next": "Open the plot drain. Lift maize sacks and vegetable seed onto a rack.",
+        "better": "Kiambu agriculture / Juja ward extension. KALRO-style drainage notes, not a yield app.",
+        "help": "kiambu_agri",
     },
     ("nairobi", "rains_coming", "trader"): {
         "you_are": "A rain window may still open. Estate drains silt fast.",
@@ -374,11 +383,11 @@ _CARDS: dict[tuple[str, str, str], dict[str, str]] = {
         "help": "ward_extension",
     },
     ("nairobi", "too_much_water", "farmer"): {
-        "you_are": "Too much water in the lane — rain and blocked drains. No dam in this picture.",
-        "you_should": "Lift bags. Leave low lanes. Do not wade.",
-        "next": "Carry sack gardens and seed upstairs or to a dry neighbour. Stay off the river strip.",
-        "better": "City disaster / ward extension after water drops. We do not estimate plot loss.",
-        "help": "county",
+        "you_are": "Too much water on the Juja farm — rain and blocked drains. No dam in this picture.",
+        "you_should": "Leave flooded beds. Save seed and tools. Do not wade roadside ditches.",
+        "next": "Carry seed, tools, and harvested maize to the high side of the plot. Stay off standing water.",
+        "better": "Kiambu disaster / agriculture after water drops. We do not estimate plot loss.",
+        "help": "kiambu_agri",
     },
     ("nairobi", "too_much_water", "trader"): {
         "you_are": "Too much water at the stall. Drains have failed or rain is heavy.",
@@ -395,11 +404,11 @@ _CARDS: dict[tuple[str, str, str], dict[str, str]] = {
         "help": "county",
     },
     ("nairobi", "dry_spell", "farmer"): {
-        "you_are": "Dry spell on the estate. Sack gardens still need a tap plan.",
-        "you_should": "Mulch, share water windows, keep seed for when drains run again.",
-        "next": "Mulch beds. Do not waste seed on dust. Ask city agriculture for KALRO-style urban notes.",
-        "better": "KALRO-style public horticulture guidance via Nairobi City County agriculture — not a live KALRO API.",
-        "help": "kalro",
+        "you_are": "Dry spell on Juja farms. Maize and vegetables still need a watering plan.",
+        "you_should": "Mulch, share irrigation turns, keep seed for when drains run again.",
+        "next": "Mulch beds. Do not waste seed on dust. Ask Kiambu agriculture for KALRO-style notes.",
+        "better": "KALRO-style public guidance via Kiambu County agriculture — not a live KALRO API.",
+        "help": "kiambu_agri",
     },
     ("nairobi", "dry_spell", "trader"): {
         "you_are": "Dry, dusty stall week. Drains will still matter when rain returns.",
@@ -445,7 +454,7 @@ def resolve_location(
         return "nairobi"
     if area in ("omo", "turkana", "omo turkana", "omo-turkana"):
         return "omo-turkana"
-    blob = _norm(ward_id) or _norm(community)
+    blob = _norm(ward_id) or _norm(community) or area.replace("-", " ")
     key = blob.replace(" ", "_")
     if blob in NAIROBI_WARDS or key in NAIROBI_WARDS:
         return "nairobi"
@@ -581,7 +590,8 @@ def prep_help_card(
     help_line = f"{help_src['name']}: {help_src['where']}"
     if phase_key == "recover":
         you_should = f"Recover: {you_should}"
-        nxt = f"After the pulse: {nxt}"
+        after_bit = "After the water drops: " if loc == "nairobi" else "After the pulse: "
+        nxt = f"{after_bit}{nxt}"
 
     ussd_line = _clip(f"{place}: {sit_label}. {nxt}", 90)
     ussd_help = _clip(f"Help: {help_src['name']}. Dial *384*96428# 7.", 90)
@@ -676,7 +686,8 @@ def card_from_live(
         loc = resolve_location(ward_id=ward_id, area_id=area_id, community=community)
         region_id = "omo" if (_norm(ward_id) in ETHIOPIA_WARDS or _norm(community) in ETHIOPIA_WARDS) else "turkana"
         if loc == "nairobi":
-            region_id = "turkana"
+            region_id = "nairobi"
+            compound = False
         snap = gc.snapshot_from_live()
         st = (snap.get("regions") or {}).get(region_id) or {}
         climate_state = str(st.get("climate_state") or "stable")

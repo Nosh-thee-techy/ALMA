@@ -1,5 +1,5 @@
 {
-  "honesty": "Seeded ELMA-style ward projects for the Omo–Turkana demo. Not live IFMIS, not a government scrape.",
+  "honesty": "Seeded ELMA-style ward projects for the Omo–Turkana desk and Juja farm demo. Not live IFMIS, not a government scrape.",
   "data_quality": "seeded_demo",
   "projects": [
     {
@@ -112,6 +112,20 @@
       "paperStatus": "planned",
       "fieldStatus": "not_started",
       "deadline": "2027-03-01",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-juja-drain",
+      "ward": "Juja",
+      "ward_id": "juja",
+      "title": "Juja farm drain desilt",
+      "description": "Clear roadside and plot drains along the Juja peri-urban farms so rainwater has a path out of maize and vegetable beds.",
+      "budgetKes": 3800000,
+      "disbursedKes": 1200000,
+      "contractor": "Kiambu Field Works",
+      "paperStatus": "in_progress",
+      "fieldStatus": "partial",
+      "deadline": "2026-11-30",
       "dataSource": "seeded_demo"
     },
     {

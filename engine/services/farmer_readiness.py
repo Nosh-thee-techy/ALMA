@@ -23,6 +23,12 @@ from services import session_store
 from services.prep_help import card_from_live, location_prep_tasks, resolve_location
 
 SECTOR_ROLES = ("farmer", "herder", "fisher", "trader", "student")
+DEFAULT_FARMER_PLACE = "Juja"
+JUJA_DEMO_FARMERS = (
+    {"phone": "+254700001101", "crops": ["maize", "vegetables"]},
+    {"phone": "+254700001102", "crops": ["maize"]},
+    {"phone": "+254700001103", "crops": ["maize", "vegetables"]},
+)
 SECTOR_EXTRAS: dict[str, dict[str, list[tuple[str, str]]]] = {
     "farmer": {
         "before": [
@@ -284,7 +290,7 @@ def generate_checklist(
         )
 
     extra_key = "after" if phase == "post_risk" else "before"
-    loc = resolve_location(area_id=location_id)
+    loc = resolve_location(area_id=location_id, ward_id=location_id, community=location_id)
     for role in roles:
         extras = list(SECTOR_EXTRAS.get(role, {}).get(extra_key, []))
         extras.extend(location_prep_tasks(loc, role, extra_key))
@@ -373,10 +379,10 @@ def public_checklist(
             }
 
     snap = gc.snapshot_from_live()
-    community = (ward or "Kalokol").replace("_", " ").title()
+    community = (ward or DEFAULT_FARMER_PLACE).replace("_", " ").title()
     region_id = _region_id_for(community)
     loc = resolve_location(ward_id=ward, community=community)
-    st = snap["regions"].get(region_id) or snap["regions"]["turkana"]
+    st = snap["regions"].get(region_id) or snap["regions"].get("nairobi") or snap["regions"]["turkana"]
     from services.live_signals import get_live_signals
 
     rain_eta = float((get_live_signals().get("risk") or {}).get("t_rain_arrival_h") or 24)
@@ -444,7 +450,13 @@ def tick_public_item(session_id: str, item_id: str, completed: bool = True) -> d
 
 
 def _region_id_for(community: str) -> str:
-    return "omo" if community.lower() in ("omorate", "kalam") else "turkana"
+    loc = resolve_location(community=community, ward_id=community)
+    if loc == "nairobi":
+        return "nairobi"
+    key = (community or "").strip().lower()
+    if key in ("omorate", "kalam"):
+        return "omo"
+    return "turkana"
 
 
 def register_farmer(
@@ -474,7 +486,7 @@ def register_farmer(
 
     snap = gc.snapshot_from_live()
     region_id = _region_id_for(community)
-    st = snap["regions"].get(region_id) or snap["regions"]["turkana"]
+    st = snap["regions"].get(region_id) or snap["regions"].get("nairobi") or snap["regions"]["turkana"]
 
     from services.live_signals import get_live_signals
 
@@ -511,9 +523,66 @@ def register_farmer(
     return {"ok": True, "profile": public_profile(profile)}
 
 
+_OMO_DEFAULT_PLACES = {
+    "kalokol",
+    "kangatotha",
+    "todonyang",
+    "nachukui",
+    "omorate",
+    "kalam",
+    "lowarengak",
+    "eliye springs",
+    "eliye_springs",
+}
+
+
+def rehome_farmer_to_juja(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Farmer app is Juja farms — do not keep leftover Kalokol/Omo defaults."""
+    if not row:
+        return row
+    comm = str(row.get("community") or "").strip().lower().replace("_", " ")
+    if comm in _OMO_DEFAULT_PLACES or not comm:
+        row["community"] = DEFAULT_FARMER_PLACE
+        if not row.get("cropTypes"):
+            row["cropTypes"] = ["maize", "vegetables"]
+        row["fisheryTypes"] = []
+        session_store.upsert_farmer(row)
+    return row
+
+
+def ensure_juja_demo_farmers() -> None:
+    """Demo PIN 1234 farmers on Juja plots. Does not import after_phase (avoids import cycles)."""
+    for demo in JUJA_DEMO_FARMERS:
+        crops = list(demo["crops"])
+        existing = session_store.get_farmer(demo["phone"])
+        if not existing:
+            pin_hash, salt = _hash_pin("1234")
+            session_store.upsert_farmer(
+                {
+                    "phoneNumber": demo["phone"],
+                    "pinHash": pin_hash,
+                    "pinSalt": salt,
+                    "community": DEFAULT_FARMER_PLACE,
+                    "cropTypes": crops,
+                    "livestockTypes": [],
+                    "fisheryTypes": [],
+                    "sectorRoles": ["farmer"],
+                    "readinessChecklist": [],
+                    "createdAt": time.time(),
+                }
+            )
+            continue
+        existing["community"] = DEFAULT_FARMER_PLACE
+        existing["cropTypes"] = crops
+        existing["fisheryTypes"] = []
+        existing["sectorRoles"] = ["farmer"]
+        session_store.upsert_farmer(existing)
+
+
 def login_farmer(phone: str, pin: str) -> dict[str, Any]:
+    ensure_juja_demo_farmers()
     phone_n = _normalize_phone(phone)
-    row = session_store.get_farmer(phone_n)
+    row = rehome_farmer_to_juja(session_store.get_farmer(phone_n))
     if not row:
         return {"ok": False, "error": "not_found"}
     if not verify_pin(pin, row["pinHash"], row["pinSalt"]):
@@ -524,9 +593,9 @@ def login_farmer(phone: str, pin: str) -> dict[str, Any]:
 
 def refresh_checklist(profile: dict[str, Any]) -> dict[str, Any]:
     snap = gc.snapshot_from_live()
-    community = str(profile.get("community") or "Kalokol")
-    region_id = "omo" if community.lower() in ("omorate", "kalam") else "turkana"
-    st = snap["regions"].get(region_id) or snap["regions"]["turkana"]
+    community = str(profile.get("community") or "Juja")
+    region_id = _region_id_for(community)
+    st = snap["regions"].get(region_id) or snap["regions"].get("nairobi") or snap["regions"]["turkana"]
     from services.live_signals import get_live_signals
 
     rain_eta = float((get_live_signals().get("risk") or {}).get("t_rain_arrival_h") or 24)
@@ -595,7 +664,7 @@ def score_for_profile(profile: dict[str, Any], region: dict[str, Any] | None = N
 
 
 def eligibility_for_profile(profile: dict[str, Any], region: dict[str, Any] | None = None) -> dict[str, Any]:
-    community = str(profile.get("community") or "Kalokol")
+    community = str(profile.get("community") or "Juja")
     region_id = _region_id_for(community)
     region = region or profile.get("_region") or {}
     hours = float(
@@ -661,7 +730,7 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
     try:
         from services.alert_copy import phase_alert
 
-        community = str(profile.get("community") or "Kalokol")
+        community = str(profile.get("community") or "Juja")
         region_id = _region_id_for(community)
         sector = _channel_sector(profile)
         sms_tip = phase_alert(sector=sector, region_id=region_id, lang="en")
@@ -676,16 +745,19 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
 
         live = get_live_signals()
         state = live.get("climatic_state")
+        rain_only = resolve_location(community=str(profile.get("community") or "Juja")) == "nairobi"
         if not state and region:
             risk = live.get("risk") or {}
             state = ci.resolve_climatic_state(
                 tier=str(region.get("tier") or risk.get("tier") or "safe"),
-                compound_active=bool(region.get("compound_active") or risk.get("compound_active")),
+                compound_active=False if rain_only else bool(region.get("compound_active") or risk.get("compound_active")),
                 climate_state=str(region.get("climate_state") or "stable"),
                 rain_score=float(risk.get("rain_score") or 0),
-                dam_score=float(risk.get("dam_score") or 0),
+                dam_score=0.0 if rain_only else float(risk.get("dam_score") or 0),
                 drought_risk=str(region.get("drought_risk") or "safe"),
             )
+        if rain_only and state in ("flood_dam", "compound"):
+            state = "flood_rain"
         unfinished = [
             str(i.get("task") or "")
             for i in checklist
@@ -707,7 +779,7 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
     sms_status = readiness_score.sms_status_line(
         score, str((nxt or {}).get("task") or sms_tip or "")
     )
-    community = str(profile.get("community") or "Kalokol")
+    community = str(profile.get("community") or "Juja")
     crop_why = ""
     live_why = ""
     water_why = ""
@@ -843,7 +915,7 @@ def log_recovery_interest(phone: str) -> dict[str, Any]:
             "profile": public_profile(refreshed),
             "note": recovery_elig.sms_eligibility_line(audit),
         }
-    community = str(refreshed.get("community") or "Kalokol")
+    community = str(refreshed.get("community") or "Juja")
     region_id = _region_id_for(community)
     session_store.log_recovery_interest(
         phone_n,
@@ -917,12 +989,12 @@ def readiness_rollup() -> dict[str, Any]:
 
 
 def ussd_register_minimal(phone: str, crop_code: str) -> dict[str, Any]:
-    crops = {"1": ["maize"], "2": ["sorghum"], "3": ["other"]}.get(crop_code, ["maize"])
+    crops = {"1": ["maize"], "2": ["vegetables"], "3": ["beans"]}.get(crop_code, ["maize"])
     # Demo PIN 0000 hashed — USSD path skips PIN (SIM auth)
-    return register_farmer(phone, "0000", "Kalokol", crops, [], [], ["farmer"])
+    return register_farmer(phone, "0000", "Juja", crops, [], [], ["farmer"])
 
 
-def ussd_register_sector(phone: str, sector_code: str, community: str = "Kalokol") -> dict[str, Any]:
+def ussd_register_sector(phone: str, sector_code: str, community: str = "Juja") -> dict[str, Any]:
     """USSD After role pick: 1 farmer (then crops), 2 herder, 3 fisher, 4 trader, 5 student."""
     if sector_code == "2":
         return register_farmer(phone, "0000", community, [], ["cattle"], [], ["herder"])
@@ -936,8 +1008,9 @@ def ussd_register_sector(phone: str, sector_code: str, community: str = "Kalokol
 
 
 def get_public_by_phone(phone: str) -> dict[str, Any]:
+    ensure_juja_demo_farmers()
     phone_n = _normalize_phone(phone)
-    row = session_store.get_farmer(phone_n)
+    row = rehome_farmer_to_juja(session_store.get_farmer(phone_n))
     if not row:
         return {"ok": False, "error": "not_found"}
     refreshed = refresh_checklist(row)
@@ -1038,14 +1111,14 @@ def ussd_readiness(phone: str, lang: str = "en") -> dict[str, Any]:
 def voice_readiness_script(
     phone: str | None = None,
     *,
-    ward: str = "kalokol",
+    ward: str = "juja",
     lang: str = "en",
 ) -> str:
     """Spoken brief from the same prep/help catalog as USSD 7 and the app."""
     phone_n = _normalize_phone(phone or "")
     row = session_store.get_farmer(phone_n) if phone_n else None
     community = ward
-    role = "pastoralist"
+    role = "farmer"
     phase = "pre_risk"
     if row:
         refreshed = refresh_checklist(row)

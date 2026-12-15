@@ -354,6 +354,46 @@
   }
 }
 
+/* Concept signer — slow body sway so the demo reads as a live avatar. */
+.sign-live-sway {
+  transform-origin: 50% 92%;
+  animation: sign-live-sway 3.6s ease-in-out infinite;
+}
+
+.sign-photo-fade {
+  animation: sign-photo-fade 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sign-live-sway {
+  0%,
+  100% {
+    transform: rotate(-1.4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1.6deg) translateY(-4px);
+  }
+}
+
+@keyframes sign-photo-fade {
+  from {
+    opacity: 0.65;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-live-sway {
+    animation: none;
+  }
+  .sign-photo-fade {
+    animation: none;
+  }
+}
+
 /*
  * Rieraa public canvas — basin dispatch, not a SaaS dashboard.
  * Dust grain + river wash. Stage tints. SOS pulse. Skip link.

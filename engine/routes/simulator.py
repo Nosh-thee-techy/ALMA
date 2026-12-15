@@ -32,7 +32,7 @@ class PhoneUssdIn(BaseModel):
 class PhoneVoiceIn(BaseModel):
     session_id: str | None = None
     phone: str = Field(..., min_length=8)
-    ward: str = "kalokol"
+    ward: str = "juja"
     digit: str = ""
     question_text: str = ""
     lang: str = "sw"
@@ -48,7 +48,7 @@ class PhoneVoiceSosIn(BaseModel):
 class PhoneVoiceQaIn(BaseModel):
     session_id: str | None = None
     phone: str = Field(..., min_length=8)
-    ward: str = "kalokol"
+    ward: str = "juja"
     question: str = Field(..., min_length=1)
     lang: str = "sw"
     reset: bool = False

@@ -89,6 +89,17 @@
       "status": "OPEN",
       "hotline": null,
       "note": "Above the first river rise. Seeded occupancy only."
+    },
+    {
+      "id": "sh-juja-store",
+      "name": "Juja farm high store",
+      "ward": "Juja",
+      "ward_id": "juja",
+      "capacity": 80,
+      "occupancy": 12,
+      "status": "OPEN",
+      "hotline": null,
+      "note": "High side of the peri-urban plots. Seeded occupancy only — no invented hotline."
     }
   ]
 }

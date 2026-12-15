@@ -12,7 +12,7 @@ router = APIRouter(tags=["farmer"])
 class FarmerRegisterIn(BaseModel):
     phone: str
     pin: str = Field(..., min_length=4, max_length=4)
-    community: str = "Kalokol"
+    community: str = "Juja"
     cropTypes: list[str] | None = None
     livestockTypes: list[str] | None = None
     fisheryTypes: list[str] | None = None

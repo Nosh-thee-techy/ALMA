@@ -11,7 +11,7 @@ export const Route = createFileRoute("/readiness")({
       { title: "Readiness — farmer dashboard" },
       {
         name: "description",
-        content: "Farmer readiness: this week’s actions, Alma, and the feature phone. Same SMS tips as USSD 7.",
+        content: "Farmer readiness for a Juja farm: this week’s actions, Alma, and the feature phone. Same SMS tips as USSD 7.",
       },
     ],
   }),

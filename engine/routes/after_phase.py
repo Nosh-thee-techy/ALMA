@@ -10,7 +10,7 @@ router = APIRouter(tags=["after-phase"])
 
 
 class FireIn(BaseModel):
-    zone_id: str = "kalokol"
+    zone_id: str = "juja"
     actor: str = "demo"
 
 
@@ -60,7 +60,7 @@ def verify(body: VerifyIn):
 
 
 @router.get("/api/after/queue")
-def desk_queue(zone_id: str = "kalokol"):
+def desk_queue(zone_id: str = "juja"):
     """Officer queue for unfinished maize recovery steps."""
     return after_phase.desk_queue(zone_id)
 

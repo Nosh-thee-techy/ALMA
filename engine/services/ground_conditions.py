@@ -15,7 +15,7 @@ from typing import Any, Literal
 from services import session_store
 from services.live_signals import get_live_signals
 
-RegionId = Literal["omo", "turkana"]
+RegionId = Literal["omo", "turkana", "nairobi"]
 EventPhase = Literal["pre_risk", "active_risk", "post_risk"]
 POST_RISK_WINDOW_S = 72 * 3600
 
@@ -143,8 +143,12 @@ def climate_summary(state: str, dry_days: int, wet_streak: int) -> str:
     return "Conditions stable"
 
 
-REGION_FACTOR = {"omo": 1.12, "turkana": 0.88}
-REGION_LABEL = {"omo": "Omo side (Ethiopia)", "turkana": "Turkana side (Kenya)"}
+REGION_FACTOR = {"omo": 1.12, "turkana": 0.88, "nairobi": 1.0}
+REGION_LABEL = {
+    "omo": "Omo side (Ethiopia)",
+    "turkana": "Turkana side (Kenya)",
+    "nairobi": "Juja · Kiambu peri-urban farms",
+}
 
 
 def build_region_status(
@@ -240,6 +244,15 @@ def snapshot_from_live() -> dict[str, Any]:
         )
         for rid in ("omo", "turkana")
     }
+    # Farmer app (Juja): rain and drainage only — never attach a dam pulse.
+    regions["nairobi"] = build_region_status(
+        "nairobi",
+        rain_24h_mm=rain24,
+        rain_7d_mm=rain7,
+        daily_mm=daily,
+        tier=tier,
+        compound_active=False,
+    )
 
     # Task 7: when eventPhase newly becomes post_risk, queue a recovery SMS if configured.
     for rid, st in regions.items():
@@ -410,7 +423,7 @@ def channel_guidance(
     trigger attribution.
     """
     snap = snapshot_from_live()
-    region = snap["regions"].get(region_id) or snap["regions"]["turkana"]
+    region = snap["regions"].get(region_id) or snap["regions"].get("nairobi") or snap["regions"]["turkana"]
     phase = region["event_phase"]
     tier = region["tier"]
     climate = region["climate_state"]

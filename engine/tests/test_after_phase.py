@@ -25,7 +25,7 @@ class FireLoopTests(unittest.TestCase):
     def test_fire_creates_alert_payout_plan(self):
         from services import after_phase as ap
 
-        fired = ap.fire_trigger("kalokol", "test")
+        fired = ap.fire_trigger("juja", "test")
         self.assertTrue(fired["ok"])
         self.assertTrue(fired["not_credit"])
         self.assertEqual(fired["farmers"], 3)
@@ -40,7 +40,7 @@ class FireLoopTests(unittest.TestCase):
     def test_self_then_verify(self):
         from services import after_phase as ap
 
-        ap.fire_trigger("kalokol", "test")
+        ap.fire_trigger("juja", "test")
         before = ap.farmer_payload("+254700001103", "en")
         step = next(s for s in before["steps"] if s["code"] == "replant")
         after_self = ap.complete_self("+254700001103", step["id"])
@@ -60,7 +60,7 @@ class FireLoopTests(unittest.TestCase):
     def test_loan_relief_is_lender_only(self):
         from services import after_phase as ap
 
-        ap.fire_trigger("kalokol", "test")
+        ap.fire_trigger("juja", "test")
         payload = ap.farmer_payload("+254700001101", "en")
         step = next(s for s in payload["steps"] if s["code"] == "loan_relief")
         blocked = ap.complete_self("+254700001101", step["id"])
@@ -84,7 +84,7 @@ class FireLoopTests(unittest.TestCase):
     def test_swahili_copy(self):
         from services import after_phase as ap
 
-        ap.fire_trigger("kalokol", "test")
+        ap.fire_trigger("juja", "test")
         sw = ap.farmer_payload("+254700001102", "sw")
         self.assertTrue(any("Panda" in s["title"] or "Tengeneza" in s["title"] for s in sw["steps"]))
         self.assertIn("Baada", sw["ussd"]["head"])

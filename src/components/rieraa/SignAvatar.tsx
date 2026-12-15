@@ -1,4 +1,9 @@
+/**
+ * Full-body concept signer. Joints are keyed illustrations, not neural ASL.
+ * Motion exists to sell a live-avatar demo; reduced-motion freezes on pose 0.
+ */
 import { useEffect, useMemo, useState } from "react";
+import { SignOpenPose } from "@/components/rieraa/SignOpenPose";
 import { cn } from "@/lib/utils";
 
 type Joints = {
@@ -14,10 +19,10 @@ type Joints = {
 };
 
 const REST: Joints = {
-  lShoulder: 18,
-  lElbow: 12,
-  rShoulder: -18,
-  rElbow: -12,
+  lShoulder: 14,
+  lElbow: 10,
+  rShoulder: -14,
+  rElbow: -10,
   headTilt: 0,
   brow: 0,
   mouth: "rest",
@@ -73,6 +78,8 @@ const POSES: Record<string, Partial<Joints>> = {
   where: { rShoulder: 45, rElbow: -50, rHand: "open", headTilt: 10, mouth: "speak" },
 };
 
+const EASE = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)";
+
 function tokenPoses(gloss: string, pose?: string[]): string[] {
   if (pose && pose.length) return pose;
   const tokens = gloss
@@ -100,34 +107,34 @@ function Hand({
 }) {
   const dir = flip ? -1 : 1;
   if (kind === "fist") {
-    return <ellipse cx={x} cy={y} rx={7} ry={8} fill="#c47a4a" />;
+    return <ellipse cx={x} cy={y} rx={8} ry={9} fill="#c47a4a" />;
   }
   if (kind === "point") {
     return (
       <g>
-        <ellipse cx={x} cy={y} rx={6} ry={7} fill="#c47a4a" />
-        <rect x={x - 1.5 * dir} y={y - 18} width={3} height={14} rx={1.5} fill="#c47a4a" />
+        <ellipse cx={x} cy={y} rx={7} ry={8} fill="#c47a4a" />
+        <rect x={x - 1.6 * dir} y={y - 20} width={3.2} height={16} rx={1.6} fill="#c47a4a" />
       </g>
     );
   }
   if (kind === "flat") {
     return (
-      <g transform={`rotate(${flip ? -20 : 20} ${x} ${y})`}>
-        <rect x={x - 5} y={y - 4} width={16} height={9} rx={4} fill="#c47a4a" />
+      <g transform={`rotate(${flip ? -18 : 18} ${x} ${y})`}>
+        <rect x={x - 6} y={y - 5} width={18} height={10} rx={5} fill="#c47a4a" />
       </g>
     );
   }
   return (
     <g>
-      <ellipse cx={x} cy={y} rx={6.5} ry={7.5} fill="#c47a4a" />
-      {[ -6, -2, 2, 6 ].map((dx, i) => (
+      <ellipse cx={x} cy={y} rx={7} ry={8} fill="#c47a4a" />
+      {[-7, -2.4, 2.4, 7].map((dx, i) => (
         <rect
           key={i}
-          x={x + dx * dir - 1.2}
-          y={y - 16}
-          width={2.4}
-          height={11}
-          rx={1.2}
+          x={x + dx * dir - 1.3}
+          y={y - 17}
+          width={2.6}
+          height={12}
+          rx={1.3}
           fill="#c47a4a"
         />
       ))}
@@ -145,101 +152,140 @@ export function SignAvatar({
   gloss: string;
   pose?: string[];
   poseMap?: Record<string, Partial<Joints> | undefined>;
-  size?: "full" | "inline";
+  size?: "full" | "inline" | "stage" | "pane" | "sos" | "page";
   className?: string;
 }) {
   const sequence = useMemo(() => {
     const keys = tokenPoses(gloss, pose);
-    return keys.length ? keys : ["rest"];
+    return keys.length ? keys : ["rest", "watch", "now"];
   }, [gloss, pose]);
   const [idx, setIdx] = useState(0);
+  const photoreal =
+    size === "stage" || size === "full" || size === "pane" || size === "sos" || size === "page";
   const key = sequence[idx % sequence.length] || "rest";
   const joints = { ...mergePose(key), ...(poseMap?.[key] || {}) };
   const reduced =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tick = 520;
 
   useEffect(() => {
     setIdx(0);
     if (reduced || sequence.length <= 1) return;
-    const t = window.setInterval(() => setIdx((i) => (i + 1) % sequence.length), 900);
+    const t = window.setInterval(() => setIdx((i) => (i + 1) % sequence.length), tick);
     return () => window.clearInterval(t);
-  }, [sequence, reduced]);
+  }, [sequence, reduced, tick]);
+
+  if (photoreal) {
+    const poseSize = size === "sos" || size === "pane" ? size : "page";
+    return <SignOpenPose gloss={gloss} pose={pose} size={poseSize} className={className} />;
+  }
 
   const mouthPath =
     joints.mouth === "smile"
-      ? "M88 86 Q100 96 112 86"
+      ? "M98 102 Q110 114 122 102"
       : joints.mouth === "concern"
-        ? "M90 90 Q100 86 110 90"
+        ? "M100 106 Q110 100 120 106"
         : joints.mouth === "speak"
-          ? "M94 86 Q100 94 106 86"
-          : "M90 88 Q100 90 110 88";
+          ? "M102 100 Q110 112 118 100"
+          : "M100 104 Q110 106 120 104";
+
+  const svgClass = size === "inline" ? "h-28 w-24" : "h-64 w-52";
 
   return (
     <div className={cn("relative", className)}>
       <svg
-        viewBox="0 0 200 280"
-        className={size === "inline" ? "h-28 w-24" : "h-56 w-44"}
+        viewBox="0 0 220 400"
+        className={svgClass}
         role="img"
         aria-hidden
       >
-        <ellipse cx="100" cy="268" rx="52" ry="8" fill="currentColor" opacity="0.15" />
+        <defs>
+          <radialGradient id="sign-floor" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#7ec8c4" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#7ec8c4" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="110" cy="384" rx="78" ry="14" fill="url(#sign-floor)" />
+        {/* shoes */}
+        <ellipse cx="92" cy="372" rx="16" ry="7" fill="#1a1410" />
+        <ellipse cx="128" cy="372" rx="16" ry="7" fill="#1a1410" />
         {/* legs */}
-        <rect x="78" y="188" width="16" height="62" rx="8" fill="#2c241c" />
-        <rect x="106" y="188" width="16" height="62" rx="8" fill="#2c241c" />
-        {/* torso / shirt */}
+        <rect x="82" y="248" width="20" height="122" rx="10" fill="#241c16" />
+        <rect x="118" y="248" width="20" height="122" rx="10" fill="#241c16" />
+        {/* hips / skirt of shirt */}
         <path
-          d="M68 118 C68 102 80 96 100 96 C120 96 132 102 132 118 L138 188 C138 198 128 206 100 206 C72 206 62 198 62 188 Z"
+          d="M72 232 C72 248 86 258 110 258 C134 258 148 248 148 232 L148 248 C148 262 134 272 110 272 C86 272 72 262 72 248 Z"
+          fill="#1e4f56"
+        />
+        {/* torso */}
+        <path
+          d="M74 132 C74 114 88 106 110 106 C132 106 146 114 146 132 L152 236 C152 248 136 256 110 256 C84 256 68 248 68 236 Z"
           fill="#2a6a73"
         />
-        <path d="M88 96 L100 118 L112 96" fill="#1e4f56" />
+        <path d="M96 106 L110 132 L124 106" fill="#163d43" />
         {/* neck */}
-        <rect x="92" y="88" width="16" height="14" rx="4" fill="#c47a4a" />
+        <rect x="100" y="96" width="20" height="18" rx="6" fill="#c47a4a" />
         {/* head */}
-        <g transform={`rotate(${joints.headTilt} 100 70)`}>
-          <ellipse cx="100" cy="58" rx="28" ry="26" fill="#3a2a22" />
-          <ellipse cx="100" cy="64" rx="24" ry="26" fill="#c47a4a" />
-          <ellipse cx="86" cy="62" rx="5" ry="6" fill="#3a2a22" opacity="0.25" />
-          <ellipse cx="114" cy="62" rx="5" ry="6" fill="#3a2a22" opacity="0.25" />
-          <ellipse cx="91" cy="68" rx="3.2" ry="3.6" fill="#1a120e" />
-          <ellipse cx="109" cy="68" rx="3.2" ry="3.6" fill="#1a120e" />
-          <circle cx="92" cy="67" r="1" fill="#f4e8dc" />
-          <circle cx="110" cy="67" r="1" fill="#f4e8dc" />
+        <g
+          style={{ transition: EASE }}
+          transform={`rotate(${joints.headTilt} 110 78)`}
+        >
+          <ellipse cx="110" cy="62" rx="34" ry="32" fill="#2c1e18" />
+          <ellipse cx="110" cy="72" rx="28" ry="30" fill="#c47a4a" />
+          <ellipse cx="94" cy="70" rx="6" ry="7" fill="#3a2a22" opacity="0.28" />
+          <ellipse cx="126" cy="70" rx="6" ry="7" fill="#3a2a22" opacity="0.28" />
+          <ellipse cx="100" cy="76" rx="3.8" ry="4.2" fill="#1a120e" />
+          <ellipse cx="120" cy="76" rx="3.8" ry="4.2" fill="#1a120e" />
+          <circle cx="101.2" cy="75" r="1.1" fill="#f4e8dc" />
+          <circle cx="121.2" cy="75" r="1.1" fill="#f4e8dc" />
           <path
-            d={`M86 ${64 - joints.brow * 3} Q91 62 96 ${64 - joints.brow * 3}`}
+            d={`M94 ${70 - joints.brow * 3} Q100 68 106 ${70 - joints.brow * 3}`}
             stroke="#2a1c16"
-            strokeWidth="1.6"
+            strokeWidth="1.8"
             fill="none"
             strokeLinecap="round"
           />
           <path
-            d={`M104 ${64 - joints.brow * 3} Q109 62 114 ${64 - joints.brow * 3}`}
+            d={`M114 ${70 - joints.brow * 3} Q120 68 126 ${70 - joints.brow * 3}`}
             stroke="#2a1c16"
-            strokeWidth="1.6"
+            strokeWidth="1.8"
             fill="none"
             strokeLinecap="round"
           />
-          <path d="M98 74 Q100 78 102 74" stroke="#8a5a3a" strokeWidth="1.4" fill="none" />
-          <path d={mouthPath} stroke="#6b3a32" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          <path d="M108 84 Q110 90 112 84" stroke="#8a5a3a" strokeWidth="1.5" fill="none" />
+          <path d={mouthPath} stroke="#6b3a32" strokeWidth="2" fill="none" strokeLinecap="round" />
         </g>
         {/* left arm */}
-        <g transform={`rotate(${joints.lShoulder} 78 118)`}>
-          <rect x="66" y="114" width="14" height="46" rx="7" fill="#c47a4a" />
-          <g transform={`rotate(${joints.lElbow} 73 158)`}>
-            <rect x="66" y="154" width="13" height="40" rx="6.5" fill="#c47a4a" />
-            <Hand x={73} y={198} kind={joints.lHand} flip />
+        <g
+          style={{ transition: EASE }}
+          transform={`rotate(${joints.lShoulder} 84 132)`}
+        >
+          <rect x="70" y="126" width="16" height="58" rx="8" fill="#c47a4a" />
+          <g
+            style={{ transition: EASE }}
+            transform={`rotate(${joints.lElbow} 78 182)`}
+          >
+            <rect x="70" y="176" width="15" height="52" rx="7.5" fill="#c47a4a" />
+            <Hand x={78} y={232} kind={joints.lHand} flip />
           </g>
         </g>
         {/* right arm */}
-        <g transform={`rotate(${joints.rShoulder} 122 118)`}>
-          <rect x="120" y="114" width="14" height="46" rx="7" fill="#c47a4a" />
-          <g transform={`rotate(${joints.rElbow} 127 158)`}>
-            <rect x="121" y="154" width="13" height="40" rx="6.5" fill="#c47a4a" />
-            <Hand x={127} y={198} kind={joints.rHand} />
+        <g
+          style={{ transition: EASE }}
+          transform={`rotate(${joints.rShoulder} 136 132)`}
+        >
+          <rect x="134" y="126" width="16" height="58" rx="8" fill="#c47a4a" />
+          <g
+            style={{ transition: EASE }}
+            transform={`rotate(${joints.rElbow} 142 182)`}
+          >
+            <rect x="135" y="176" width="15" height="52" rx="7.5" fill="#c47a4a" />
+            <Hand x={142} y={232} kind={joints.rHand} />
           </g>
         </g>
       </svg>
-      <p className="sr-only">Illustrated signer playing keyed poses for: {gloss}</p>
+      <p className="sr-only">Concept signer playing illustrated poses. Not a live interpreter.</p>
     </div>
   );
 }

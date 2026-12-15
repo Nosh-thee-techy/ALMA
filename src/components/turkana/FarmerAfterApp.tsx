@@ -30,7 +30,7 @@ import { engineBaseUrl } from "@/lib/alma-engine";
 import { FARMER_LANGS, LANG_STORAGE_KEY, farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { useRieraa } from "@/lib/rieraa";
 import { lightMeta, tierToLight } from "@/lib/status-light";
-import { communities, type RiskTier } from "@/lib/turkana-data";
+import { communitiesInArea, type RiskTier } from "@/lib/turkana-data";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
@@ -112,9 +112,9 @@ type FarmerProfile = {
 };
 
 const SESSION_KEY = "alma_farmer_phone";
-const CROP_OPTIONS = ["maize", "sorghum", "beans", "other"];
-const LIVESTOCK_OPTIONS = ["cattle", "goats", "camels", "sheep"];
-const FISHERY_OPTIONS = ["boats", "nets"];
+const FARMER_PLACES = communitiesInArea("nairobi");
+const CROP_OPTIONS = ["maize", "vegetables", "beans", "tomatoes", "kale"];
+const LIVESTOCK_OPTIONS = ["cattle", "goats", "sheep"];
 
 function asTier(value: string | undefined): RiskTier {
   if (value === "compound" || value === "COMPOUND" || value === "severe") {
@@ -131,14 +131,13 @@ export function FarmerAfterApp() {
   const [pin, setPin] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [community, setCommunity] = useState(
-    () => communities.find((c) => c.name === "Kalokol")?.name || "Kalokol",
+    () => FARMER_PLACES.find((c) => c.name === "Juja")?.name || "Juja",
   );
-  const [crops, setCrops] = useState<string[]>(["maize"]);
+  const [crops, setCrops] = useState<string[]>(["maize", "vegetables"]);
   const [livestock, setLivestock] = useState<string[]>([]);
-  const [fishery, setFishery] = useState<string[]>([]);
   const [profile, setProfile] = useState<FarmerProfile | null>(null);
   const [busy, setBusy] = useState(false);
-  const [restoring, setRestoring] = useState(true);
+  const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState("");
   const [interestLogged, setInterestLogged] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -187,14 +186,13 @@ export function FarmerAfterApp() {
 
   useEffect(() => {
     const saved = localStorage.getItem(SESSION_KEY);
-    if (!saved) {
-      setRestoring(false);
-      return;
-    }
+    if (!saved) return;
+    setRestoring(true);
     void (async () => {
       try {
         const res = await fetch(
           `${engineBaseUrl()}/api/farmer/profile?phone=${encodeURIComponent(saved)}`,
+          { signal: AbortSignal.timeout(12000) },
         );
         const json = (await res.json()) as { ok?: boolean; profile?: FarmerProfile };
         if (json.ok && json.profile) setProfile(json.profile);
@@ -223,7 +221,7 @@ export function FarmerAfterApp() {
       };
       if (json.error === "not_found") {
         setAuthMode("signup");
-        setError("This number is new — register your ward and crops.");
+        setError("This number is new — register your Juja farm and crops.");
         return;
       }
       if (!json.ok || !json.profile) {
@@ -258,7 +256,7 @@ export function FarmerAfterApp() {
           community,
           crop_types: crops,
           livestock_types: livestock,
-          fishery_types: fishery,
+          fishery_types: [],
         }),
       });
       const json = (await res.json()) as {
@@ -352,8 +350,11 @@ export function FarmerAfterApp() {
         onLang={changeLang}
       >
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Farmer dashboard. What the climate is doing to your plots, what to do this week, talk to
-          Alma, or dial — same SMS tips as the feature phone. Not the county desk.
+          Farmer dashboard for a Juja farm (Kiambu). Rain, drainage, maize and vegetables — not the
+          county dam desk. Same SMS tips as the feature phone.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Demo: Amina · +254700001101 · PIN 1234 · Juja.
         </p>
         <form
           className="mt-4 space-y-3"
@@ -393,15 +394,16 @@ export function FarmerAfterApp() {
           {authMode === "signup" && (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="community">Community</Label>
+                <Label htmlFor="community">Farm place</Label>
                 <Select value={community} onValueChange={setCommunity}>
                   <SelectTrigger id="community" className="h-12">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {communities.map((c) => (
+                    {FARMER_PLACES.map((c) => (
                       <SelectItem key={c.id} value={c.name}>
                         {c.name}
+                        {c.name === "Juja" ? " · Kiambu farms" : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -451,28 +453,6 @@ export function FarmerAfterApp() {
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
-                <legend className="text-sm font-medium">Fishing gear</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {FISHERY_OPTIONS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() =>
-                        setFishery((prev) =>
-                          prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c],
-                        )
-                      }
-                      className={cn(
-                        "min-h-11 rounded-lg px-3 py-2 text-sm font-bold capitalize",
-                        fishery.includes(c) ? "bg-primary text-primary-foreground" : "bg-dust",
-                      )}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
             </>
           )}
           {error ? (
@@ -482,7 +462,7 @@ export function FarmerAfterApp() {
           ) : null}
           <Button
             type="submit"
-            disabled={busy || pin.length !== 4 || (authMode === "signup" && crops.length + livestock.length + fishery.length === 0)}
+            disabled={busy || pin.length !== 4 || (authMode === "signup" && crops.length + livestock.length === 0)}
             className="h-12 w-full bg-act font-bold text-act-foreground hover:bg-act/90"
           >
             {busy ? "Working…" : authMode === "login" ? "Open After" : "Create profile"}
@@ -544,6 +524,16 @@ export function FarmerAfterApp() {
       onLang={changeLang}
       signOn={signOn}
       onSign={(on) => setChannel(on ? "sign" : "text")}
+      signRail={
+        signOn ? (
+          <SignLayer
+            visible
+            compact
+            phase={tab === "do" ? "prep" : "recover"}
+            onStage={(stage) => setTab(stage === "prep" ? "do" : "after")}
+          />
+        ) : null
+      }
       speaking={alma.speaking || chatSpeaking}
       action={
         tab === "after" ? (
@@ -560,7 +550,6 @@ export function FarmerAfterApp() {
     >
       {tab === "after" && (
         <>
-        <SignLayer tier={flood} visible={signOn} phase="recover" compact />
         <FarmerAfterHome
           lang={lang}
           hazard={hazard}
@@ -654,7 +643,6 @@ export function FarmerAfterApp() {
           <p className="text-sm capitalize leading-relaxed">
             {(profile.sectorRoles || []).join(" · ") || "farmer"} · Crops:{" "}
             {profile.cropTypes.join(", ") || "—"} · Livestock: {profile.livestockTypes.join(", ") || "none"}
-            {profile.fisheryTypes?.length ? ` · Gear: ${profile.fisheryTypes.join(", ")}` : ""}
           </p>
         </div>
       )}

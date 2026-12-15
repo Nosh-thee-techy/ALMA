@@ -18,6 +18,7 @@ export function FarmerPhoneShell({
   action,
   signOn = false,
   onSign,
+  signRail,
 }: {
   children: ReactNode;
   tab: FarmerTab;
@@ -31,6 +32,7 @@ export function FarmerPhoneShell({
   action?: ReactNode;
   signOn?: boolean;
   onSign?: (on: boolean) => void;
+  signRail?: ReactNode;
 }) {
   const [now, setNow] = useState("");
   const mainRef = useRef<HTMLElement>(null);
@@ -59,8 +61,8 @@ export function FarmerPhoneShell({
       <div
         className={cn(
           "relative mx-auto flex h-dvh w-full flex-col bg-background text-foreground",
-          "md:h-[min(844px,calc(100dvh-3rem))] md:w-[390px] md:overflow-hidden",
-          "md:rounded-[2.25rem] md:border-[10px] md:border-zinc-800",
+          "md:h-[min(58rem,calc(100dvh-1rem))] md:w-[min(32rem,94vw)] md:overflow-hidden",
+          "md:rounded-[2.25rem] md:border-[8px] md:border-zinc-800",
           "md:shadow-[0_28px_70px_rgba(20,12,6,0.55)]",
         )}
       >
@@ -72,70 +74,75 @@ export function FarmerPhoneShell({
               <Signal className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-2">
             <div className={cn("relative shrink-0", speaking && "alma-speak-ring rounded-full")}>
               <img
                 src="/alma-agent-portrait.png"
                 alt=""
-                className="h-12 w-12 rounded-full object-cover object-top"
+                className="h-10 w-10 rounded-full object-cover object-top"
               />
               {speaking ? (
                 <span className="alma-vibe-overlay pointer-events-none absolute inset-0 rounded-full" />
               ) : null}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg font-bold leading-tight text-card-foreground">{title}</h1>
+              <h1 className="truncate text-base font-bold leading-tight text-card-foreground">{title}</h1>
               {subtitle ? (
-                <p className="mt-0.5 text-sm font-medium text-muted-foreground">{subtitle}</p>
+                <p className="truncate text-xs font-medium text-muted-foreground">{subtitle}</p>
               ) : null}
             </div>
+            {onSign ? (
+              <button
+                type="button"
+                className={cn(
+                  "shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold",
+                  signOn ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground",
+                )}
+                aria-pressed={signOn}
+                onClick={() => onSign(!signOn)}
+              >
+                {signOn ? "Sign off" : "Sign on"}
+              </button>
+            ) : null}
+            {onLang && !signOn ? (
+              <div className="flex shrink-0 gap-0.5" role="group" aria-label="Language">
+                {FARMER_LANGS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onLang(item.id)}
+                    className={cn(
+                      "min-h-8 rounded-md px-1.5 text-[11px] font-bold",
+                      lang === item.id
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border bg-secondary text-secondary-foreground",
+                    )}
+                    aria-pressed={lang === item.id}
+                    title={item.name}
+                  >
+                    {item.short}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
-          {onSign ? (
-            <button
-              type="button"
-              className={cn(
-                "mt-3 min-h-10 rounded-lg px-3 text-xs font-bold",
-                signOn ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground",
-              )}
-              aria-pressed={signOn}
-              onClick={() => onSign(!signOn)}
-            >
-              Sign {signOn ? "on" : "off"}
-            </button>
-          ) : null}
-          {onLang ? (
-            <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Language">
-              {FARMER_LANGS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onLang(item.id)}
-                  className={cn(
-                    "min-h-8 rounded-md px-2 text-xs font-bold",
-                    lang === item.id
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-secondary text-secondary-foreground",
-                  )}
-                  aria-pressed={lang === item.id}
-                  title={item.name}
-                >
-                  {item.short}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </header>
 
-        <main
-          ref={mainRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"
-        >
-          {children}
-        </main>
-
-        {action ? (
-          <div className="shrink-0 border-t border-border bg-background px-4 py-3">{action}</div>
-        ) : null}
+        {signOn && signRail ? (
+          <div className="min-h-0 flex-1 overflow-hidden">{signRail}</div>
+        ) : (
+          <>
+            <main
+              ref={mainRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"
+            >
+              {children}
+            </main>
+            {action ? (
+              <div className="shrink-0 border-t border-border bg-background px-4 py-3">{action}</div>
+            ) : null}
+          </>
+        )}
 
         {showNav ? (
           <nav

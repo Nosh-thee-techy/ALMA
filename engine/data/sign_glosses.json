@@ -1,10 +1,10 @@
 {
-  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth. The avatar is a keyed illustrated signer driven by catalog pose keys — not photoreal neural ASL, not a live interpreter, and not a How2Sign video replay. Unknown wording is refused; we do not invent signs.",
+  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth. The avatar is a posed photoreal concept signer — not neural ASL, not a live interpreter, and not a How2Sign video replay. Unknown wording is refused; we do not invent signs.",
   "data_quality": "catalog_mapped_not_extracted",
   "not_certified_interpreter": true,
   "avatar": {
-    "kind": "keyed_illustration",
-    "claim": "Human-looking signer driven by gloss pose keys and compact OpenPose-schema frames. Not a live interpreter.",
+    "kind": "photoreal_posed_stills",
+    "claim": "Posed photoreal concept signer driven by catalog pose keys. Not a live interpreter, not a How2Sign clip.",
     "not_neural_asl": true
   },
   "citations": [
@@ -43,6 +43,15 @@
       "url": "https://github.com/chevaliernoir/OpenASL",
       "role": "Continuous ASL–English pairing at scale. YouTube source videos not vendored.",
       "license": "Research annotations; respect YouTube source terms."
+    },
+    {
+      "id": "youtube_asl",
+      "title": "YouTube-ASL: A Large-Scale, Open-Domain American Sign Language-English Parallel Corpus",
+      "authors": "David Uthus, Garrett Tanzer, Manfred Georg",
+      "venue": "NeurIPS Datasets and Benchmarks 2023",
+      "url": "https://arxiv.org/abs/2306.15162",
+      "role": "Google ASL resource — open-domain how-to caption pattern. Source videos not vendored.",
+      "license": "Research corpus; respect YouTube source terms. Do not redistribute clips."
     },
     {
       "id": "asl_lex",
