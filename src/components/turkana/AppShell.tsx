@@ -42,7 +42,6 @@ import { cn } from "@/lib/utils";
 const DESK_STAGES = [
   { to: "/before", id: "before", label: "Before", beat: "Prepare" },
   { to: "/during", id: "during", label: "During", beat: "Respond" },
-  { to: "/after", id: "after", label: "After", beat: "Recover" },
 ] as const;
 
 const SIDEBAR_COLLAPSE_KEY = "alma_sidebar_collapsed";
@@ -142,7 +141,7 @@ function DeskTimeline() {
 
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <nav aria-label="Operating timeline" className="grid flex-1 grid-cols-3 gap-1.5">
+      <nav aria-label="Operating timeline" className="grid flex-1 grid-cols-2 gap-1.5">
         {DESK_STAGES.map((s) => {
           const on = pathname === s.to;
           return (

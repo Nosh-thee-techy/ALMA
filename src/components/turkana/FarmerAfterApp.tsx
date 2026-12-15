@@ -5,6 +5,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MessageSquare } from "lucide-react";
+import {
+  completeAfterStep,
+  fetchAfterPayload,
+  type AfterPayload,
+} from "@/components/turkana/AfterPhaseCard";
+import { SignLayer } from "@/components/rieraa/SignLayer";
 import { FarmerAfterHome } from "@/components/turkana/FarmerAfterHome";
 import { FarmerAlmaChat } from "@/components/turkana/FarmerAlmaChat";
 import { FarmerPhoneShell, type FarmerTab } from "@/components/turkana/FarmerPhoneShell";
@@ -22,6 +28,7 @@ import {
 import { useAlmaVoice } from "@/hooks/use-alma-voice";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { FARMER_LANGS, LANG_STORAGE_KEY, farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
+import { useRieraa } from "@/lib/rieraa";
 import { lightMeta, tierToLight } from "@/lib/status-light";
 import { communities, type RiskTier } from "@/lib/turkana-data";
 import { ussdDialCode } from "@/lib/ussd-dial";
@@ -139,7 +146,10 @@ export function FarmerAfterApp() {
   const [almaSeed, setAlmaSeed] = useState<string | undefined>();
   const [lang, setLang] = useState<FarmerLang>("en");
   const [chatSpeaking, setChatSpeaking] = useState(false);
+  const [afterPhase, setAfterPhase] = useState<AfterPayload | null>(null);
+  const [afterBusyId, setAfterBusyId] = useState<number | null>(null);
   const alma = useAlmaVoice(profile?.phoneNumber, lang);
+  const { signOn, setChannel } = useRieraa();
 
   useEffect(() => {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
@@ -149,6 +159,30 @@ export function FarmerAfterApp() {
   function changeLang(next: FarmerLang) {
     setLang(next);
     localStorage.setItem(LANG_STORAGE_KEY, next);
+  }
+
+  useEffect(() => {
+    if (!profile?.phoneNumber) {
+      setAfterPhase(null);
+      return;
+    }
+    void fetchAfterPayload(profile.phoneNumber, lang)
+      .then(setAfterPhase)
+      .catch(() => setAfterPhase(null));
+  }, [profile?.phoneNumber, lang]);
+
+  async function markAfterStep(actionId: number) {
+    if (!profile?.phoneNumber) return;
+    setAfterBusyId(actionId);
+    try {
+      const next = await completeAfterStep(profile.phoneNumber, actionId);
+      if (next) setAfterPhase(next);
+      else toast.error("Could not record that step.");
+    } catch {
+      toast.error("Engine offline — recovery step not saved.");
+    } finally {
+      setAfterBusyId(null);
+    }
   }
 
   useEffect(() => {
@@ -508,6 +542,8 @@ export function FarmerAfterApp() {
       subtitle={`${profile.community} · ${prep} · ${doneCount}/${profile.totalCount}`}
       lang={lang}
       onLang={changeLang}
+      signOn={signOn}
+      onSign={(on) => setChannel(on ? "sign" : "text")}
       speaking={alma.speaking || chatSpeaking}
       action={
         tab === "after" ? (
@@ -523,6 +559,8 @@ export function FarmerAfterApp() {
       }
     >
       {tab === "after" && (
+        <>
+        <SignLayer tier={flood} visible={signOn} phase="recover" compact />
         <FarmerAfterHome
           lang={lang}
           hazard={hazard}
@@ -560,12 +598,16 @@ export function FarmerAfterApp() {
           almaBusy={alma.busy}
           onSpeak={(topic) => void alma.speak(topic)}
           onRecovery={() => void logRecoveryInterest()}
+          afterPhase={afterPhase}
+          afterBusyId={afterBusyId}
+          onAfterComplete={(id) => void markAfterStep(id)}
           onSignOut={() => {
             localStorage.removeItem(SESSION_KEY);
             setProfile(null);
             setPin("");
           }}
         />
+        </>
       )}
 
       {tab === "do" && (

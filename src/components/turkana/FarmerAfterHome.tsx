@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
+import { AfterPhaseCard, type AfterPayload } from "@/components/turkana/AfterPhaseCard";
 import { Button } from "@/components/ui/button";
 import { farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,9 @@ export function FarmerAfterHome({
   onSpeak,
   onRecovery,
   onSignOut,
+  afterPhase,
+  afterBusyId,
+  onAfterComplete,
 }: {
   lang: FarmerLang;
   hazard: string;
@@ -104,6 +108,9 @@ export function FarmerAfterHome({
   onSpeak: (topic: string) => void;
   onRecovery: () => void;
   onSignOut: () => void;
+  afterPhase?: AfterPayload | null;
+  afterBusyId?: number | null;
+  onAfterComplete?: (actionId: number) => void;
 }) {
   const copy = farmerCopy(lang);
   const ink = onRed ? "text-risk-severe-foreground" : "text-foreground";
@@ -266,6 +273,15 @@ export function FarmerAfterHome({
           <span className="font-bold">SMS · </span>
           {smsTip}
         </p>
+      ) : null}
+
+      {afterPhase?.ok && onAfterComplete ? (
+        <AfterPhaseCard
+          payload={afterPhase}
+          lang={lang}
+          busyId={afterBusyId}
+          onComplete={onAfterComplete}
+        />
       ) : null}
 
       {eligible && (

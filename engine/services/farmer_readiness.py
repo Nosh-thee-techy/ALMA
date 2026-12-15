@@ -994,7 +994,7 @@ def ussd_readiness(phone: str, lang: str = "en") -> dict[str, Any]:
         )
     )
     help_tip = _sms_clip(str(help_card.get("ussd_help_line") or ""))
-    return {
+    out = {
         "ok": True,
         "need_register": False,
         "profile": pub,
@@ -1016,6 +1016,23 @@ def ussd_readiness(phone: str, lang: str = "en") -> dict[str, Any]:
         "situation_label": help_card.get("situation_label"),
         "data_quality": help_card.get("data_quality") or "seeded",
     }
+    # Crops After recovery overlay (checklist + prototype payout — not a score).
+    try:
+        from services import after_phase as ap
+
+        overlay = ap.farmer_payload(phone_n, lang)
+        if overlay.get("ok"):
+            out["afterRecovery"] = overlay.get("progress")
+            out["afterUssd"] = overlay.get("ussd")
+            ussd_extra = (overlay.get("ussd") or {}).get("head")
+            if ussd_extra:
+                out["ussdHead"] = f"{out['ussdHead']}. {ussd_extra}"[:140]
+            nxt_after = (overlay.get("ussd") or {}).get("tip")
+            if nxt_after and (pub.get("region") or {}).get("event_phase") == "post_risk":
+                out["tip"] = nxt_after
+    except Exception:
+        pass
+    return out
 
 
 def voice_readiness_script(

@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { askAlmaExplain } from "@/lib/alma-agent-events";
+import { AfterPhaseDesk } from "@/components/turkana/AfterPhaseDesk";
 import { AppShell } from "@/components/turkana/AppShell";
 import {
   DeskCard,
@@ -151,6 +152,7 @@ function HomePage() {
 
       <div className="space-y-5">
         <SosQueuePanel />
+        <AfterPhaseDesk />
 
         <DeskCard
           className={cn(

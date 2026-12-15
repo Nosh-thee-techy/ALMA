@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routes import dashboard, farmer, rieraa, simulator, telegram, twilio_webhook, ussd, voice
+from routes import after_phase, dashboard, farmer, rieraa, simulator, telegram, twilio_webhook, ussd, voice
 from services import session_store, telegram_bridge
 
 
@@ -59,6 +59,7 @@ app.include_router(voice.router)
 app.include_router(simulator.router)
 app.include_router(dashboard.router)
 app.include_router(farmer.router)
+app.include_router(after_phase.router)
 app.include_router(rieraa.router)
 app.include_router(telegram.router)
 app.include_router(twilio_webhook.router)

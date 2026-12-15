@@ -290,6 +290,10 @@ def readiness_action_menu(lang: str, facts: dict[str, Any]) -> str:
             "en": "\n3. Log recovery",
             "sw": "\n3. Sajili msaada",
         }.get(lang, "\n3. Log recovery")
+    body += {
+        "en": "\n8. After recovery (demo)",
+        "sw": "\n8. Uokoaji baada (demo)",
+    }.get(lang, "\n8. After recovery (demo)")
     return head + body
 
 

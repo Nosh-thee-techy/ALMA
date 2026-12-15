@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ClipboardCheck, MessageSquare, Phone, Signal, Waves } from "lucide-react";
 import { FARMER_LANGS, farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ export function FarmerPhoneShell({
   onLang,
   speaking = false,
   action,
+  signOn = false,
+  onSign,
 }: {
   children: ReactNode;
   tab: FarmerTab;
@@ -27,8 +29,11 @@ export function FarmerPhoneShell({
   onLang?: (lang: FarmerLang) => void;
   speaking?: boolean;
   action?: ReactNode;
+  signOn?: boolean;
+  onSign?: (on: boolean) => void;
 }) {
   const [now, setNow] = useState("");
+  const mainRef = useRef<HTMLElement>(null);
   const copy = farmerCopy(lang);
   const tabs: { id: FarmerTab; label: string; icon: typeof Waves }[] = [
     { id: "after", label: copy.after, icon: Waves },
@@ -44,6 +49,10 @@ export function FarmerPhoneShell({
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [tab]);
 
   return (
     <div className="min-h-dvh bg-background md:flex md:items-center md:justify-center md:bg-[#1f1810] md:py-6">
@@ -81,6 +90,19 @@ export function FarmerPhoneShell({
               ) : null}
             </div>
           </div>
+          {onSign ? (
+            <button
+              type="button"
+              className={cn(
+                "mt-3 min-h-10 rounded-lg px-3 text-xs font-bold",
+                signOn ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground",
+              )}
+              aria-pressed={signOn}
+              onClick={() => onSign(!signOn)}
+            >
+              Sign {signOn ? "on" : "off"}
+            </button>
+          ) : null}
           {onLang ? (
             <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Language">
               {FARMER_LANGS.map((item) => (
@@ -104,7 +126,12 @@ export function FarmerPhoneShell({
           ) : null}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">{children}</main>
+        <main
+          ref={mainRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"
+        >
+          {children}
+        </main>
 
         {action ? (
           <div className="shrink-0 border-t border-border bg-background px-4 py-3">{action}</div>

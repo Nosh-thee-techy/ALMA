@@ -85,6 +85,8 @@ class CatalogTests(unittest.TestCase):
             "shelter.go_named",
             "recover.eligibility_not_pay",
             "recover.where_help",
+            "recover.plan",
+            "recover.replant",
         ):
             self.assertTrue(rieraa_catalog.sign_for_intent(needed).get("ok"), needed)
 

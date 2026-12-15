@@ -229,6 +229,16 @@ const FALLBACK_INTENTS: SignIntent[] = [
     keywords: ["eligibility", "payout"],
   },
   {
+    id: "recover.plan",
+    phase: "recover",
+    spectrum: ["after"],
+    chips: ["recover"],
+    caption: "After the flood: follow the recovery plan — log damage, replant, repair drainage. This is not a credit score.",
+    gloss: "AFTER FLOOD. LOG DAMAGE. REPLANT. NOT CREDIT.",
+    pose: ["flood", "after", "dry", "no"],
+    keywords: ["recovery plan", "replant"],
+  },
+  {
     id: "recover.prove",
     phase: "recover",
     spectrum: ["after"],

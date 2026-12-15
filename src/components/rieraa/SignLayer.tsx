@@ -42,6 +42,8 @@ const PHASE_CHIPS: Record<string, string[]> = {
   ],
   recover: [
     "recover.this_week",
+    "recover.plan",
+    "recover.replant",
     "recover.where_help",
     "recover.eligibility_not_pay",
     "recover.prove",
@@ -56,10 +58,12 @@ export function SignLayer({
   tier,
   visible,
   phase = "alert",
+  compact = false,
 }: {
   tier: string;
   visible: boolean;
   phase?: SignPhase;
+  compact?: boolean;
 }) {
   const { catalog, byId, poseMap } = useSignCatalog();
   const [sign, setSign] = useState<SignPayload | null>(null);
@@ -163,7 +167,7 @@ export function SignLayer({
   if (!visible) return null;
 
   const preferred = new Set(PHASE_CHIPS[phase] || PHASE_CHIPS.alert);
-  const chips = catalog.intents.filter((i) => preferred.has(i.id));
+  const chips = catalog.intents.filter((i) => preferred.has(i.id)).slice(0, compact ? 4 : 99);
   const gloss = sign?.gloss || "WATCH ALERT.";
   const caption = sign?.caption || "";
   const spec = catalog.spectrum;
@@ -178,7 +182,7 @@ export function SignLayer({
             Keyed illustration · not neural ASL
           </p>
         </div>
-        <div className="space-y-4 p-6 sm:p-8">
+        <div className={cn("space-y-4", compact ? "p-4" : "p-6 sm:p-8")}>
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-background/65">
             Sign layer · captions are the source of truth · {phase}
           </p>
@@ -210,6 +214,7 @@ export function SignLayer({
             </Link>
           </div>
 
+          {compact ? null : (
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(e) => {
@@ -235,8 +240,9 @@ export function SignLayer({
               {busy ? "…" : "Sign it"}
             </button>
           </form>
+          )}
 
-          {spec ? (
+          {spec && !compact ? (
             <p className="text-[11px] text-background/55">
               Catalog covers Before {spec.before?.count ?? 0} · During {spec.during?.count ?? 0} · After{" "}
               {spec.after?.count ?? 0} intents. Unknown wording is refused.

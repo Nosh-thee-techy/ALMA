@@ -543,6 +543,16 @@ def _handle_step(
                 )
             tip = str((result.get("note") or "Not eligible yet."))[:90]
             return _end(lang, "readiness", {"tip": tip, "done": 0, "total": 1})
+        if choice == "8":
+            from services import after_phase as ap
+
+            overlay = ap.farmer_payload(phone, lang)
+            ussd = overlay.get("ussd") or {}
+            head = ussd.get("head") or "No After event yet."
+            pay = ussd.get("pay") or "Fire the flood trigger on /after."
+            tip = ussd.get("tip") or ""
+            session_store.save_session(session_id, phone, "ready_menu", payload)
+            return _con(f"CON {head}\n{pay}\n{tip}\n0. Back")
         if choice == "0":
             session_store.save_session(session_id, phone, "menu", payload)
             return _con(ussd_locale.main_menu(lang))

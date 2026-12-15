@@ -465,6 +465,28 @@
       "pose": ["prove", "flag", "paper", "watch"],
       "lexicon_glosses": ["PAPER"],
       "keywords": ["prove", "audit", "verification", "false alarm", "confirmed"]
+    },
+    {
+      "id": "recover.plan",
+      "phase": "recover",
+      "spectrum": ["after"],
+      "chips": ["recover"],
+      "caption": "After the flood: follow the recovery plan — log damage, replant, repair drainage. This is not a credit score.",
+      "gloss": "AFTER FLOOD. LOG DAMAGE. REPLANT. NOT CREDIT.",
+      "pose": ["flood", "after", "dry", "no"],
+      "lexicon_glosses": ["FLOOD", "AFTER", "DRY", "NO"],
+      "keywords": ["recovery plan", "after flood", "log damage", "not credit", "replant"]
+    },
+    {
+      "id": "recover.replant",
+      "phase": "recover",
+      "spectrum": ["after"],
+      "chips": ["recover"],
+      "caption": "After the water: check waterlogged maize, replant a quick-maturing variety within 3 weeks, and log the loss with the cooperative.",
+      "gloss": "AFTER WATER. REPLANT MAIZE. LOG COOP. THREE WEEKS.",
+      "pose": ["after", "water", "dry", "where"],
+      "lexicon_glosses": ["AFTER", "WATER", "DRY"],
+      "keywords": ["replant", "maize", "drainage", "cooperative", "recovery step"]
     }
   ]
 }

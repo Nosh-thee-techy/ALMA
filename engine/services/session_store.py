@@ -171,6 +171,7 @@ def init_db() -> None:
         )
         _ensure_sos_columns(c)
         _ensure_rieraa_tables(c)
+        _ensure_after_phase_tables(c)
 
 
 def _ensure_sos_columns(c: sqlite3.Connection) -> None:
@@ -227,6 +228,380 @@ def _ensure_rieraa_tables(c: sqlite3.Connection) -> None:
         );
         """
     )
+
+
+def ensure_after_phase_tables() -> None:
+    """Public hook so After-phase scoring can create tables without a full init."""
+    with _conn() as c:
+        _ensure_after_phase_tables(c)
+
+
+def _ensure_after_phase_tables(c: sqlite3.Connection) -> None:
+    """
+    Crops After recovery tables (no Neo4j). No credit score.
+    """
+    c.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS after_farmers (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          phone TEXT NOT NULL UNIQUE,
+          zone_id TEXT NOT NULL,
+          crop TEXT NOT NULL DEFAULT 'maize',
+          cooperative_id TEXT,
+          lang TEXT NOT NULL DEFAULT 'en',
+          base_json TEXT NOT NULL DEFAULT '{}',
+          updated_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS hazard_alerts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          zone_id TEXT NOT NULL,
+          hazard TEXT NOT NULL DEFAULT 'flood',
+          triggered_at REAL NOT NULL,
+          active INTEGER NOT NULL DEFAULT 1,
+          expires_at REAL,
+          actor TEXT,
+          created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS recovery_plans (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          farmer_id TEXT NOT NULL,
+          alert_id INTEGER NOT NULL,
+          created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS recovery_actions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          plan_id INTEGER NOT NULL,
+          code TEXT NOT NULL,
+          title TEXT NOT NULL,
+          max_points INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'todo'
+        );
+        CREATE TABLE IF NOT EXISTS action_completions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          action_id INTEGER NOT NULL,
+          kind TEXT NOT NULL,
+          verifier_role TEXT,
+          verifier_id TEXT,
+          completed_at REAL NOT NULL,
+          notes TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS payouts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          farmer_id TEXT NOT NULL,
+          alert_id INTEGER NOT NULL,
+          amount_kes INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          method TEXT NOT NULL DEFAULT 'mpesa_sim',
+          paid_at REAL,
+          created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS loan_adjustments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          farmer_id TEXT NOT NULL,
+          alert_id INTEGER NOT NULL,
+          type TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS score_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          farmer_id TEXT NOT NULL,
+          alert_id INTEGER,
+          label TEXT NOT NULL,
+          points INTEGER NOT NULL,
+          detail TEXT NOT NULL,
+          created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_after_farmers_zone ON after_farmers(zone_id);
+        CREATE INDEX IF NOT EXISTS idx_hazard_alerts_zone ON hazard_alerts(zone_id, active);
+        """
+    )
+
+
+def upsert_after_farmer(demo: dict[str, Any]) -> None:
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO after_farmers(id, name, phone, zone_id, crop, cooperative_id, lang, base_json, updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET
+              name=excluded.name,
+              phone=excluded.phone,
+              zone_id=excluded.zone_id,
+              crop=excluded.crop,
+              lang=excluded.lang,
+              base_json=excluded.base_json,
+              updated_at=excluded.updated_at
+            """,
+            (
+                demo["id"],
+                demo["name"],
+                demo["phone"],
+                demo["zone_id"],
+                demo.get("crop") or "maize",
+                demo.get("cooperative_id") or "demo-coop-kalokol",
+                demo.get("lang") or "en",
+                json.dumps(demo.get("base") or {}),
+                now,
+            ),
+        )
+
+
+def _after_farmer_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if not row:
+        return None
+    d = dict(row)
+    try:
+        d["base"] = json.loads(d.pop("base_json") or "{}")
+    except json.JSONDecodeError:
+        d["base"] = {}
+    return d
+
+
+def get_after_farmer(farmer_id: str) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM after_farmers WHERE id=?", (farmer_id,)).fetchone()
+    return _after_farmer_row(row)
+
+
+def get_after_farmer_by_phone(phone: str) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM after_farmers WHERE phone=?", (phone,)).fetchone()
+    return _after_farmer_row(row)
+
+
+def list_after_farmers(zone_id: str) -> list[dict[str, Any]]:
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM after_farmers WHERE zone_id=? ORDER BY id",
+            (zone_id,),
+        ).fetchall()
+    return [r for r in (_after_farmer_row(row) for row in rows) if r]
+
+
+def insert_hazard_alert(
+    *,
+    zone_id: str,
+    hazard: str,
+    triggered_at: float,
+    expires_at: float | None,
+    actor: str | None,
+) -> int:
+    now = time.time()
+    with _conn() as c:
+        c.execute("UPDATE hazard_alerts SET active=0 WHERE zone_id=?", (zone_id,))
+        cur = c.execute(
+            """
+            INSERT INTO hazard_alerts(zone_id, hazard, triggered_at, active, expires_at, actor, created_at)
+            VALUES(?,?,?,1,?,?,?)
+            """,
+            (zone_id, hazard, triggered_at, expires_at, actor, now),
+        )
+        return int(cur.lastrowid)
+
+
+def active_hazard_alert(zone_id: str) -> dict[str, Any] | None:
+    now = time.time()
+    with _conn() as c:
+        row = c.execute(
+            """
+            SELECT * FROM hazard_alerts
+            WHERE zone_id=? AND active=1 AND (expires_at IS NULL OR expires_at>=?)
+            ORDER BY triggered_at DESC LIMIT 1
+            """,
+            (zone_id, now),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def insert_recovery_plan(farmer_id: str, alert_id: int) -> int:
+    now = time.time()
+    with _conn() as c:
+        existing = c.execute(
+            "SELECT id FROM recovery_plans WHERE farmer_id=? AND alert_id=?",
+            (farmer_id, alert_id),
+        ).fetchone()
+        if existing:
+            return int(existing["id"])
+        cur = c.execute(
+            "INSERT INTO recovery_plans(farmer_id, alert_id, created_at) VALUES(?,?,?)",
+            (farmer_id, alert_id, now),
+        )
+        return int(cur.lastrowid)
+
+
+def latest_recovery_plan(farmer_id: str) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM recovery_plans WHERE farmer_id=? ORDER BY created_at DESC LIMIT 1",
+            (farmer_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def insert_recovery_action(*, plan_id: int, code: str, title: str, max_points: int) -> int:
+    with _conn() as c:
+        existing = c.execute(
+            "SELECT id FROM recovery_actions WHERE plan_id=? AND code=?",
+            (plan_id, code),
+        ).fetchone()
+        if existing:
+            return int(existing["id"])
+        cur = c.execute(
+            """
+            INSERT INTO recovery_actions(plan_id, code, title, max_points, status)
+            VALUES(?,?,?,?, 'todo')
+            """,
+            (plan_id, code, title, max_points),
+        )
+        return int(cur.lastrowid)
+
+
+def list_recovery_actions(plan_id: int) -> list[dict[str, Any]]:
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM recovery_actions WHERE plan_id=? ORDER BY id",
+            (plan_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_recovery_action(action_id: int) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM recovery_actions WHERE id=?", (action_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def insert_action_completion(
+    action_id: int,
+    kind: str,
+    verifier_role: str | None,
+    verifier_id: str | None,
+    notes: str,
+) -> None:
+    now = time.time()
+    status = "verified" if kind == "verified" else "self"
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO action_completions(action_id, kind, verifier_role, verifier_id, completed_at, notes)
+            VALUES(?,?,?,?,?,?)
+            """,
+            (action_id, kind, verifier_role, verifier_id, now, (notes or "")[:400]),
+        )
+        c.execute(
+            "UPDATE recovery_actions SET status=? WHERE id=?",
+            (status, action_id),
+        )
+
+
+def list_action_completions(plan_id: int) -> list[dict[str, Any]]:
+    with _conn() as c:
+        rows = c.execute(
+            """
+            SELECT ac.*, ra.code
+            FROM action_completions ac
+            JOIN recovery_actions ra ON ra.id = ac.action_id
+            WHERE ra.plan_id=?
+            ORDER BY ac.completed_at ASC
+            """,
+            (plan_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def insert_payout(*, farmer_id: str, alert_id: int, amount_kes: int, status: str) -> None:
+    now = time.time()
+    with _conn() as c:
+        existing = c.execute(
+            "SELECT id FROM payouts WHERE farmer_id=? AND alert_id=?",
+            (farmer_id, alert_id),
+        ).fetchone()
+        if existing:
+            return
+        c.execute(
+            """
+            INSERT INTO payouts(farmer_id, alert_id, amount_kes, status, method, paid_at, created_at)
+            VALUES(?,?,?,?, 'mpesa_sim', NULL, ?)
+            """,
+            (farmer_id, alert_id, amount_kes, status, now),
+        )
+
+
+def latest_payout(farmer_id: str) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM payouts WHERE farmer_id=? ORDER BY created_at DESC LIMIT 1",
+            (farmer_id,),
+        ).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["prototype"] = True
+    d["method_label"] = "M-Pesa (simulated)"
+    return d
+
+
+def insert_loan_adjustment(*, farmer_id: str, alert_id: int, adj_type: str, status: str) -> None:
+    now = time.time()
+    with _conn() as c:
+        existing = c.execute(
+            "SELECT id FROM loan_adjustments WHERE farmer_id=? AND alert_id=?",
+            (farmer_id, alert_id),
+        ).fetchone()
+        if existing:
+            return
+        c.execute(
+            """
+            INSERT INTO loan_adjustments(farmer_id, alert_id, type, status, created_at)
+            VALUES(?,?,?,?,?)
+            """,
+            (farmer_id, alert_id, adj_type, status, now),
+        )
+
+
+def latest_loan(farmer_id: str) -> dict[str, Any] | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM loan_adjustments WHERE farmer_id=? ORDER BY created_at DESC LIMIT 1",
+            (farmer_id,),
+        ).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["prototype"] = True
+    d["detail"] = "Repayments paused or restructured (simulated — not a bank instruction)."
+    return d
+
+
+def replace_score_events(farmer_id: str, alert_id: int | None, events: list[dict[str, Any]]) -> None:
+    """Overwrite explainability lines for this farmer+event so points are logged once."""
+    now = time.time()
+    with _conn() as c:
+        if alert_id is None:
+            c.execute("DELETE FROM score_events WHERE farmer_id=? AND alert_id IS NULL", (farmer_id,))
+        else:
+            c.execute(
+                "DELETE FROM score_events WHERE farmer_id=? AND alert_id=?",
+                (farmer_id, alert_id),
+            )
+        for ev in events:
+            c.execute(
+                """
+                INSERT INTO score_events(farmer_id, alert_id, label, points, detail, created_at)
+                VALUES(?,?,?,?,?,?)
+                """,
+                (
+                    farmer_id,
+                    alert_id,
+                    str(ev.get("label") or ""),
+                    int(ev.get("points") or 0),
+                    str(ev.get("detail") or ""),
+                    now,
+                ),
+            )
 
 
 def get_session(session_id: str) -> dict[str, Any] | None:
