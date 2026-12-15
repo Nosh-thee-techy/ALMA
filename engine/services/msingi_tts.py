@@ -22,7 +22,7 @@ load_dotenv(_ROOT_DIR / ".env", override=True)
 AUDIO_DIR = _ENGINE_DIR / "data" / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
-# Official Sauti quickstart contract: voice_id "male".
+# Alma female default. Override with MSINGI_VOICE_ID (Sauti quickstart lists "male").
 DEFAULT_VOICE = "female3"
 MAX_CHARS = 2000
 
