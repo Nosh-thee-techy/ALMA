@@ -1,0 +1,39 @@
+# Rieraa FastAPI engine — USSD, voice, Telegram, SOS, Sauti.
+# Deploy from engine/:  fly deploy
+app = "rieraa-engine"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  ALMA_SESSION_DB = "/data/alma_sessions.sqlite3"
+  MSINGI_BASE_URL = "https://api.msingiai.com"
+  MSINGI_VOICE_ID = "female3"
+  ALMA_STT_PROVIDER = "auto"
+  ALMA_VOICE_LIVE_CALLS = "false"
+  TELEGRAM_USE_WEBHOOK = "true"
+  PUBLIC_BASE_URL = "https://rieraa-engine.fly.dev"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 50
+    soft_limit = 25
+
+[mounts]
+  source = "rieraa_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  cpus = 1

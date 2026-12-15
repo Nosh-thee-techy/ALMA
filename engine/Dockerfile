@@ -24,6 +24,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ALMA_SESSION_DB=/data/alma_sessions.sqlite3
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -31,7 +35,7 @@ COPY . .
 
 RUN mkdir -p /data /app/data/audio
 
-EXPOSE 8787
+EXPOSE 8080
 
-# Railway/Render inject $PORT; default 8787 for local Docker runs.
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8787}"]
+# Fly/Railway inject $PORT; default 8080 on Fly, 8787 locally.
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]

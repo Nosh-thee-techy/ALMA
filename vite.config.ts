@@ -12,4 +12,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Fly.io runs Node. The Lovable default nitro target is Cloudflare.
+  nitro: {
+    preset: "node-server",
+  },
 });
