@@ -20,6 +20,7 @@ from services import readiness_coach
 from services import recovery_eligibility as recovery_elig
 from services import readiness_score
 from services import session_store
+from services.prep_help import card_from_live, location_prep_tasks, resolve_location
 
 SECTOR_ROLES = ("farmer", "herder", "fisher", "trader", "student")
 SECTOR_EXTRAS: dict[str, dict[str, list[tuple[str, str]]]] = {
@@ -189,6 +190,7 @@ def generate_checklist(
     existing: list[dict[str, Any]] | None = None,
     fishery_types: list[str] | None = None,
     sector_roles: list[str] | None = None,
+    location_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """
     SMS-length after/before tips, branched by farmer / herder / fisher.
@@ -282,8 +284,11 @@ def generate_checklist(
         )
 
     extra_key = "after" if phase == "post_risk" else "before"
+    loc = resolve_location(area_id=location_id)
     for role in roles:
-        for extra_id, extra_task in SECTOR_EXTRAS.get(role, {}).get(extra_key, []):
+        extras = list(SECTOR_EXTRAS.get(role, {}).get(extra_key, []))
+        extras.extend(location_prep_tasks(loc, role, extra_key))
+        for extra_id, extra_task in extras:
             eid = f"{extra_id}:{phase_tag}:{climate_state}"
             _append_item(
                 items,
@@ -301,6 +306,141 @@ def generate_checklist(
             items.append(old)
 
     return items
+
+
+# Public Rieraa Before/After uses the same generator. PIN farmer app is separate.
+_PUBLIC_ROLE_ASSETS: dict[str, tuple[list[str], list[str], list[str], list[str]]] = {
+    "farmer": (["farmer"], ["maize"], [], []),
+    "pastoralist": (["herder"], [], ["cattle"], []),
+    "trader": (["trader"], [], [], []),
+    "student": (["student"], [], [], []),
+    "county": (["farmer"], ["maize"], [], []),
+    "verifier": (["farmer"], ["maize"], [], []),
+}
+
+
+def _phase_from_label(phase: str | None) -> str:
+    raw = (phase or "").strip().lower()
+    if raw in ("post_risk", "after", "recover", "recovery"):
+        return "post_risk"
+    return "pre_risk"
+
+
+def public_checklist(
+    *,
+    role: str | None = None,
+    phase: str | None = None,
+    session_id: str | None = None,
+    phone: str | None = None,
+    ward: str | None = None,
+) -> dict[str, Any]:
+    """Anonymous (or optional PIN) checklist from before/after-guidance — one source."""
+    event_phase = _phase_from_label(phase)
+    role_key = (role or "farmer").strip().lower()
+    if role_key not in _PUBLIC_ROLE_ASSETS:
+        role_key = "farmer"
+    phase_label = "After" if event_phase == "post_risk" else "Before"
+
+    if phone:
+        got = get_public_by_phone(phone)
+        if got.get("ok"):
+            pub = got["profile"]
+            items = list(pub.get("readinessChecklist") or [])
+            live_phase = str((pub.get("region") or {}).get("event_phase") or event_phase)
+            return {
+                "ok": True,
+                "role": role_key,
+                "phase": live_phase,
+                "phase_label": "After" if live_phase == "post_risk" else "Before",
+                "source": "farmer_readiness",
+                "profile_kind": "farmer_pin",
+                "tasks": [
+                    {
+                        "id": i.get("id"),
+                        "title": i.get("task"),
+                        "how": i.get("how"),
+                        "afterEffect": i.get("afterEffect"),
+                        "completed": bool(i.get("completed")),
+                    }
+                    for i in items
+                ],
+                "playbook_line": pub.get("smsTip"),
+                "honesty": (
+                    "My readiness — PIN farmer profile. Same engine as USSD 7. "
+                    "This is not a public anonymous list."
+                ),
+                "data_quality": "farmer_profile",
+            }
+
+    snap = gc.snapshot_from_live()
+    community = (ward or "Kalokol").replace("_", " ").title()
+    region_id = _region_id_for(community)
+    loc = resolve_location(ward_id=ward, community=community)
+    st = snap["regions"].get(region_id) or snap["regions"]["turkana"]
+    from services.live_signals import get_live_signals
+
+    rain_eta = float((get_live_signals().get("risk") or {}).get("t_rain_arrival_h") or 24)
+    roles, crops, livestock, fishery = _PUBLIC_ROLE_ASSETS[role_key]
+    items = generate_checklist(
+        crop_types=crops,
+        livestock_types=livestock,
+        fishery_types=fishery,
+        sector_roles=roles,
+        climate_state=st["climate_state"],
+        tier=st["tier"],
+        compound_active=bool(st["compound_active"]),
+        rain_eta_h=rain_eta,
+        event_phase=event_phase,
+        location_id=loc,
+    )
+    ticks = session_store.list_public_ticks(session_id or "")
+    tasks = []
+    for i in items:
+        iid = str(i.get("id") or "")
+        tasks.append(
+            {
+                "id": iid,
+                "title": i.get("task"),
+                "how": i.get("how"),
+                "afterEffect": i.get("afterEffect"),
+                "completed": bool(ticks.get(iid)),
+            }
+        )
+    done = sum(1 for t in tasks if t["completed"])
+    line = str(tasks[0]["title"] if tasks else "")
+    help_card = card_from_live(
+        ward_id=ward,
+        community=community,
+        role=role_key,
+        phase=event_phase,
+    )
+    return {
+        "ok": True,
+        "role": role_key,
+        "phase": event_phase,
+        "phase_label": phase_label,
+        "source": "farmer_readiness",
+        "profile_kind": "public_anonymous",
+        "done": done,
+        "total": len(tasks),
+        "tasks": tasks,
+        "playbook_line": line,
+        "prep_help": help_card,
+        "how_to_get_better": help_card.get("how_to_get_better"),
+        "where_to_get_help": help_card.get("where_to_get_help"),
+        "situation_label": help_card.get("situation_label"),
+        "honesty": (
+            f"{phase_label} checklist from the same farmer-readiness engine as USSD 7. "
+            f"{help_card.get('honesty') or ''} "
+            "Anonymous ticks on this device — not a PIN farmer account. "
+            "Open My readiness if you already registered."
+        ),
+        "data_quality": help_card.get("data_quality") or "seeded",
+    }
+
+
+def tick_public_item(session_id: str, item_id: str, completed: bool = True) -> dict[str, Any]:
+    return session_store.set_public_tick(session_id, item_id, completed)
 
 
 def _region_id_for(community: str) -> str:
@@ -351,6 +491,7 @@ def register_farmer(
         compound_active=bool(st["compound_active"]),
         rain_eta_h=rain_eta,
         event_phase=str(st.get("event_phase") or "pre_risk"),
+        location_id=resolve_location(community=community, ward_id=community),
     )
 
     profile = {
@@ -406,6 +547,7 @@ def refresh_checklist(profile: dict[str, Any]) -> dict[str, Any]:
         rain_eta_h=rain_eta,
         event_phase=str(st.get("event_phase") or "pre_risk"),
         existing=list(profile.get("readinessChecklist") or []),
+        location_id=resolve_location(community=community, ward_id=community),
     )
     profile = {
         **profile,
@@ -585,25 +727,60 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
         livestock_why=live_why,
         water_why=water_why,
     )
+    roles_out = resolve_sector_roles(
+        list(profile.get("cropTypes") or []),
+        list(profile.get("livestockTypes") or []),
+        list(profile.get("fisheryTypes") or []),
+        list(profile.get("sectorRoles") or []) or None,
+    )
+    help_card = card_from_live(
+        community=community,
+        ward_id=community,
+        role=(roles_out or ["farmer"])[0],
+        phase=str((farmer_region or {}).get("event_phase") or "pre_risk"),
+    )
     next_tips = list((impact or {}).get("howToGetBetter") or [])
+    if help_card.get("how_to_get_better"):
+        next_tips = [str(help_card["how_to_get_better"]), *next_tips]
     if not next_tips:
         next_tips = [str(i.get("task") or "") for i in checklist if not i.get("completed") and i.get("task")][:4]
+    if help_card.get("next_moves"):
+        next_tips = list(help_card["next_moves"]) + [t for t in next_tips if t not in (help_card.get("next_moves") or [])]
     gap = readiness_coach.gap_brief(
         preparedness_state=str(score.get("preparednessState") or "UNPREPARED"),
         score_percent=int(score.get("scorePercent") or 0),
         done=done,
         total=len(checklist),
-        next_tips=next_tips,
+        next_tips=next_tips[:4],
     )
-    prediction = str((impact or {}).get("intro") or (farmer_region or {}).get("climate_summary") or "")
+    gap["youAre"] = help_card.get("you_are") or gap.get("youAre")
+    gap["youShouldBe"] = help_card.get("you_should_be") or gap.get("youShouldBe")
+    help_blob = help_card.get("where_to_get_help") or {}
+    if help_blob.get("line"):
+        gap["whereToGetHelp"] = f"{help_blob.get('name')}: {help_blob.get('line')}"
+        gap["helpSource"] = help_blob.get("name")
+    prediction = str(
+        help_card.get("situation_label")
+        or (impact or {}).get("intro")
+        or (farmer_region or {}).get("climate_summary")
+        or ""
+    )
     climate = readiness_coach.climate_brief(
         place=community,
-        summary=str((farmer_region or {}).get("climate_summary") or prediction),
+        summary=str(help_card.get("location_plain") or (farmer_region or {}).get("climate_summary") or prediction),
         hazard=str(score.get("hazardLevel") or "WATCH"),
         phase=str((farmer_region or {}).get("event_phase") or "pre_risk"),
         climate_state=str((farmer_region or {}).get("climate_state") or "stable"),
         prediction=prediction,
     )
+    climate["situationLabel"] = help_card.get("situation_label")
+    climate["locationLabel"] = help_card.get("location_label")
+    climate["hazardMode"] = help_card.get("hazard_mode")
+    climate["howToGetBetter"] = help_card.get("how_to_get_better")
+    climate["whereToGetHelp"] = gap.get("whereToGetHelp")
+    climate["helpSource"] = gap.get("helpSource")
+    climate["honesty"] = help_card.get("honesty")
+    climate["dataQuality"] = help_card.get("data_quality") or "seeded"
 
     out = {
         "phoneNumber": profile.get("phoneNumber"),
@@ -638,6 +815,9 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
         "assets": assets,
         "gap": gap,
         "climate": climate,
+        "prepHelp": help_card,
+        "whereToGetHelp": gap.get("whereToGetHelp"),
+        "helpHonesty": help_card.get("honesty"),
     }
     return out
 
@@ -799,13 +979,28 @@ def ussd_readiness(phone: str, lang: str = "en") -> dict[str, Any]:
     score = score_for_profile(refreshed)
     audit = eligibility_for_profile(refreshed)
     session_store.record_ground_check_response(phone_n, "ussd")
-    tip = _sms_clip(str((nxt or {}).get("task") or pub.get("smsTip") or "All after-actions done."))
+    help_card = pub.get("prepHelp") or card_from_live(
+        community=str(pub.get("community") or ""),
+        role=(pub.get("sectorRoles") or ["farmer"])[0],
+        phase=str((pub.get("region") or {}).get("event_phase") or "pre_risk"),
+        lang=lang,
+    )
+    tip = _sms_clip(
+        str(
+            help_card.get("ussd_line")
+            or (nxt or {}).get("task")
+            or pub.get("smsTip")
+            or "All current actions done."
+        )
+    )
+    help_tip = _sms_clip(str(help_card.get("ussd_help_line") or ""))
     return {
         "ok": True,
         "need_register": False,
         "profile": pub,
         "next": nxt,
         "tip": tip,
+        "help_tip": help_tip,
         "done": pub.get("doneCount") or 0,
         "total": pub.get("totalCount") or 0,
         "eligible": bool(audit.get("recovery_eligibility_flag")),
@@ -818,6 +1013,8 @@ def ussd_readiness(phone: str, lang: str = "en") -> dict[str, Any]:
         "smsLine": readiness_score.sms_status_line(score, tip),
         "phase": (pub.get("region") or {}).get("event_phase") or "pre_risk",
         "lang": lang,
+        "situation_label": help_card.get("situation_label"),
+        "data_quality": help_card.get("data_quality") or "seeded",
     }
 
 
@@ -827,53 +1024,34 @@ def voice_readiness_script(
     ward: str = "kalokol",
     lang: str = "en",
 ) -> str:
-    """Spoken after-cycle brief — same SMS tip Alma would send."""
-    from services.alert_copy import phase_alert
-
-    region_id = "omo" if (ward or "").lower() in ("omorate", "kalam") else "turkana"
+    """Spoken brief from the same prep/help catalog as USSD 7 and the app."""
     phone_n = _normalize_phone(phone or "")
     row = session_store.get_farmer(phone_n) if phone_n else None
+    community = ward
+    role = "pastoralist"
+    phase = "pre_risk"
     if row:
         refreshed = refresh_checklist(row)
         pub = public_profile(refreshed)
+        community = str(pub.get("community") or ward)
+        role = (pub.get("sectorRoles") or ["farmer"])[0]
+        phase = str((pub.get("region") or {}).get("event_phase") or "pre_risk")
+        session_store.record_ground_check_response(phone_n, "voice")
+        card = pub.get("prepHelp") or card_from_live(
+            community=community, ward_id=ward, role=role, phase=phase, lang=lang
+        )
         nxt = top_unfinished(refreshed)
         done = pub.get("doneCount") or 0
         total = pub.get("totalCount") or 0
-        tip = str((nxt or {}).get("task") or pub.get("smsTip") or "")
-        community = pub.get("community") or ward
-        state = pub.get("preparednessState") or "UNPREPARED"
-        hazard = pub.get("hazardLevel") or "WATCH"
-        readiness = pub.get("readiness") if isinstance(pub.get("readiness"), dict) else {}
-        pct = int((readiness or {}).get("scorePercent") or 0)
-        session_store.record_ground_check_response(phone_n, "voice")
-        if lang == "sw":
-            if nxt:
-                return (
-                    f"Habari, mimi ni Alma. Baada ya tukio huko {community}. "
-                    f"Hatari {hazard}. Wewe {state} {pct}. Hii si alama ya mkopo. "
-                    f"Umekamilisha {done} kati ya {total}. Hatua: {tip} "
-                    "Piga nyota tatu nane nne nyota tisa sita nne mbili nane hash, chaguo saba."
-                )
-            return (
-                f"Habari, mimi ni Alma. {community}: hatari {hazard}, wewe {state}. "
-                "Umemaliza hatua za baada ya tukio. Asante."
-            )
-        if nxt:
-            return (
-                f"Hello, I'm Alma. After the event in {community}. "
-                f"Hazard {hazard}. You are {state} {pct}. This is preparedness, not credit. "
-                f"You have done {done} of {total}. Next: {tip} "
-                "Dial star 3 8 4 star 9 6 4 2 8 hash, then 7, to mark it done."
-            )
-        return (
-            f"Hello, I'm Alma. {community}: hazard {hazard}, you are {state}. "
-            "All after-event actions are done. Thank you."
-        )
-
-    sms = phase_alert(sector="pastoralist", region_id=region_id, lang="en" if lang != "sw" else "sw")
-    if lang == "sw":
-        return f"Habari, mimi ni Alma. Baada ya tukio. {sms}"
-    return f"Hello, I'm Alma. After the event. {sms}"
+        line = str(card.get("voice_line") or "")
+        extra = f" You have done {done} of {total}."
+        if nxt and lang == "sw":
+            extra = f" Umekamilisha {done} kati ya {total}. Piga nyota 384 nyota 96428 hash, chaguo saba."
+        elif nxt:
+            extra = f" You have done {done} of {total}. Dial star 384 star 96428 hash, then 7."
+        return _sms_clip(line + extra, 360)
+    card = card_from_live(ward_id=ward, community=community, role=role, phase=phase, lang=lang)
+    return str(card.get("voice_line") or "Hello, I'm Alma. Ask your ward desk for help.")
 
 
 def _facts_speech(pub: dict[str, Any], topic: str, task_id: str | None = None) -> str:
@@ -890,14 +1068,24 @@ def _facts_speech(pub: dict[str, Any], topic: str, task_id: str | None = None) -
         return f"In {place}. Hazard {hazard}. " + " ".join(bits[:4])
     if topic == "climate":
         return (
-            f"You are in {place}. Hazard {hazard}. "
-            f"{climate.get('phasePlain') or ''} {climate.get('prediction') or climate.get('summary') or ''}"
+            f"You are in {place}. {climate.get('situationLabel') or climate.get('prediction') or ''} "
+            f"{climate.get('summary') or ''} "
+            f"How to get better: {climate.get('howToGetBetter') or ''} "
+            f"Where to get help: {climate.get('whereToGetHelp') or 'Ask the ward agricultural desk.'} "
+            "This is not a degrees headline. Help copy is seeded, not a live KALRO API."
         )
     if topic == "gap":
         tips = "; ".join(gap.get("howToGetBetter") or [])
         return (
             f"You are {gap.get('youAre')}. You should be {gap.get('youShouldBe')}. "
-            f"Next: {tips or 'all current actions are done.'} This is operational readiness, not credit."
+            f"Next: {tips or 'all current actions are done.'} "
+            f"Where to get help: {gap.get('whereToGetHelp') or 'Ward agricultural extension.'} "
+            "This is operational readiness, not credit, and not a yield model."
+        )
+    if topic == "help":
+        return (
+            f"Where to get help in {place}: {gap.get('whereToGetHelp') or climate.get('whereToGetHelp') or 'Ward agricultural extension.'} "
+            "Named sources: KALRO, county extension, NDMA, Kenya Met. Seeded public guidance — no scraper."
         )
     if topic == "task":
         item = next((i for i in pub.get("readinessChecklist") or [] if i.get("id") == task_id), None)
@@ -928,10 +1116,10 @@ def alma_speak(
 ) -> dict[str, Any]:
     """
     Voice-first After helper. Facts are pre-calculated; Gemma/Featherless only translate.
-    Audio is ElevenLabs multilingual.
+    Audio is Msingi (Kenyan/Swahili) with ElevenLabs fallback.
     """
-    from services import elevenlabs_tts
     from services import readiness_guardrail as rg
+    from services import tts
 
     got = get_public_by_phone(phone)
     if not got.get("ok"):
@@ -972,7 +1160,7 @@ def alma_speak(
     reply = str(bounded.get("text") or facts).strip()
     audio: dict[str, Any] = {"ok": False, "mode": "text_only"}
     if include_audio:
-        audio = elevenlabs_tts.synthesize(reply)
+        audio = tts.synthesize(reply)
     return {
         "ok": True,
         "topic": topic,
@@ -980,8 +1168,9 @@ def alma_speak(
         "reply": reply,
         "source": bounded.get("source"),
         "fallback_reason": bounded.get("fallback_reason"),
-        "audio_url": elevenlabs_tts.desk_audio_url(audio),
+        "audio_url": tts.desk_audio_url(audio),
         "tts_mode": audio.get("mode") or "demo",
+        "tts_provider": audio.get("provider") or "none",
         "facts": facts,
-        "voice": "elevenlabs",
+        "voice": audio.get("provider") or "none",
     }

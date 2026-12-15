@@ -54,7 +54,7 @@ def main_menu(lang: str) -> str:
             "4. Feed voucher\n"
             "5. Emergency cash\n"
             "6. Observer\n"
-            "7. After (readiness)"
+            "7. Readiness"
         ),
         "sw": (
             "CON Rieraa\n"
@@ -64,7 +64,7 @@ def main_menu(lang: str) -> str:
             "4. Vocha ya malisho\n"
             "5. Pesa za dharura\n"
             "6. Mtazamaji\n"
-            "7. Baada (readiness)"
+            "7. Ready (kabla/baada)"
         ),
         "trk": (
             "CON Rieraa\n"
@@ -228,22 +228,22 @@ def cancelled(lang: str) -> str:
 
 def readiness_sector_menu(lang: str) -> str:
     lines = {
-        "en": "CON After. Who?\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
-        "sw": "CON Baada. Wewe?\n1. Mkulima\n2. Mfugaji\n3. Mvuvi\n4. Mfanya biashara\n5. Mwanafunzi",
-        "trk": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
-        "orm": "CON Booda. Eenya?\n1. Qonnaa\n2. Tiksee\n3. Qaadduu\n4. Daldalaa\n5. Barataa",
-        "am": "CON After. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
+        "en": "CON Readiness. Who?\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
+        "sw": "CON Ready. Wewe?\n1. Mkulima\n2. Mfugaji\n3. Mvuvi\n4. Mfanya biashara\n5. Mwanafunzi",
+        "trk": "CON Readiness. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
+        "orm": "CON Qophiina. Eenya?\n1. Qonnaa\n2. Tiksee\n3. Qaadduu\n4. Daldalaa\n5. Barataa",
+        "am": "CON Readiness. Role:\n1. Farmer\n2. Herder\n3. Fisher\n4. Trader\n5. Student",
     }
     return lines.get(lang) or lines["en"]
 
 
 def readiness_crop_menu(lang: str) -> str:
     lines = {
-        "en": "CON After-event (My Readiness)\n1. Maize\n2. Sorghum\n3. Other crops",
-        "sw": "CON Baada ya tukio\n1. Mahindi\n2. Mtama\n3. Mengine",
-        "trk": "CON After-event\n1. Maize\n2. Sorghum\n3. Other",
-        "orm": "CON Booda\n1. Boqqolloo\n2. Mishinga\n3. Kan biraa",
-        "am": "CON After-event\n1. Maize\n2. Sorghum\n3. Other",
+        "en": "CON Readiness — farmer first\n1. Maize\n2. Sorghum\n3. Other crops",
+        "sw": "CON Ready — mkulima kwanza\n1. Mahindi\n2. Mtama\n3. Mengine",
+        "trk": "CON Readiness — farmer\n1. Maize\n2. Sorghum\n3. Other",
+        "orm": "CON Qophiina — qonnaa\n1. Boqqolloo\n2. Mishinga\n3. Kan biraa",
+        "am": "CON Readiness — farmer\n1. Maize\n2. Sorghum\n3. Other",
     }
     return lines.get(lang) or lines["en"]
 
@@ -257,7 +257,9 @@ def readiness_action_menu(lang: str, facts: dict[str, Any]) -> str:
     eligible = bool(facts.get("eligible"))
     head_line = str(facts.get("ussdHead") or "").strip()
     if not head_line:
-        head_line = f"After {done}/{total}"
+        phase = str(facts.get("phase") or "pre_risk")
+        label = "After" if phase == "post_risk" else "Before"
+        head_line = f"{label} {done}/{total}"
     head = {
         "en": f"CON {head_line}\n{tip}",
         "sw": f"CON {head_line}\n{tip}",

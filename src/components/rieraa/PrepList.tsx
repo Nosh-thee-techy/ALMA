@@ -1,40 +1,85 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import type { RieraaRole } from "@/lib/rieraa";
 import { roleLine } from "@/lib/rieraa-copy";
 import { cn } from "@/lib/utils";
 
-type Task = { id: string; title: string };
+type Task = {
+  id: string;
+  title: string;
+  how?: string;
+  afterEffect?: string;
+  completed?: boolean;
+};
 
 type PrepPayload = {
   ok?: boolean;
   role?: string | null;
+  phase?: string;
+  phase_label?: string;
+  profile_kind?: string;
   tasks?: Task[];
   playbook_line?: string;
   honesty?: string;
+  done?: number;
+  total?: number;
 };
 
-const STORAGE = "rieraa.prep.ticks.v1";
+const SESSION_KEY = "rieraa.prep.session.v1";
+const FARMER_PHONE_KEY = "alma_farmer_phone";
 
-function loadTicks(): Record<string, boolean> {
-  if (typeof window === "undefined") return {};
+function sessionId(): string {
+  if (typeof window === "undefined") return "ssr";
   try {
-    return JSON.parse(localStorage.getItem(STORAGE) || "{}") as Record<string, boolean>;
+    const existing = localStorage.getItem(SESSION_KEY);
+    if (existing) return existing;
+    const id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `anon-${Date.now()}`;
+    localStorage.setItem(SESSION_KEY, id);
+    return id;
   } catch {
-    return {};
+    return "anon-local";
   }
 }
 
-export function PrepList({ role }: { role: RieraaRole | null }) {
+function farmerPhone(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(FARMER_PHONE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function PrepList({
+  role,
+  phase = "prep",
+  wardId,
+}: {
+  role: RieraaRole | null;
+  phase?: "prep" | "recover";
+  wardId?: string;
+}) {
   const [prep, setPrep] = useState<PrepPayload | null>(null);
-  const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
+  const [sid, setSid] = useState("");
 
   useEffect(() => {
-    setTicks(loadTicks());
-    const q = role ? `?role=${encodeURIComponent(role)}` : "";
-    fetch(`${engineBaseUrl()}/api/rieraa/prep${q}`)
+    setSid(sessionId());
+    setHasProfile(Boolean(farmerPhone()));
+    const params = new URLSearchParams();
+    params.set("phase", phase);
+    params.set("role", role || "farmer");
+    if (sid) params.set("session_id", sid);
+    if (wardId) params.set("ward_id", wardId);
+    const phone = farmerPhone();
+    if (phone) params.set("phone", phone);
+    if (!sid && typeof window !== "undefined") return;
+    fetch(`${engineBaseUrl()}/api/rieraa/prep?${params.toString()}`)
       .then((r) => r.json())
       .then((j) => {
         setPrep(j);
@@ -44,16 +89,27 @@ export function PrepList({ role }: { role: RieraaRole | null }) {
         setFailed(true);
         setPrep(null);
       });
-  }, [role]);
+  }, [role, phase, wardId, sid]);
 
   const tasks = prep?.tasks || [];
-  const done = useMemo(() => tasks.filter((t) => ticks[t.id]).length, [tasks, ticks]);
+  const done = tasks.filter((t) => t.completed).length;
+  const heading = phase === "recover" ? "Recover this week" : "Prepare this week";
+  const stage = phase === "recover" ? "after" : "before";
 
-  function toggle(id: string) {
-    setTicks((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem(STORAGE, JSON.stringify(next));
-      return next;
+  function toggle(id: string, completed: boolean) {
+    setPrep((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        tasks: (prev.tasks || []).map((t) => (t.id === id ? { ...t, completed } : t)),
+      };
+    });
+    fetch(`${engineBaseUrl()}/api/rieraa/prep/tick`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sid, item_id: id, completed }),
+    }).catch(() => {
+      /* ticks stay on screen; engine may be offline */
     });
   }
 
@@ -61,9 +117,10 @@ export function PrepList({ role }: { role: RieraaRole | null }) {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Prepare this week</h2>
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{heading}</h2>
           <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
-            {roleLine(role, "before")}
+            {roleLine(role, stage)} Farmer is first livelihood. Same engine as After — labels follow
+            the phase.
           </p>
         </div>
         {tasks.length ? (
@@ -73,23 +130,33 @@ export function PrepList({ role }: { role: RieraaRole | null }) {
         ) : null}
       </div>
 
+      {hasProfile ? (
+        <p className="mt-4 text-sm">
+          You have a PIN farmer profile.{" "}
+          <a href="/readiness" className="font-bold text-primary underline underline-offset-4">
+            Open My readiness
+          </a>{" "}
+          — this public list does not log you in.
+        </p>
+      ) : null}
+
       {prep?.playbook_line ? (
         <p className="mt-6 max-w-2xl text-lg font-medium leading-snug">{prep.playbook_line}</p>
       ) : null}
 
       {failed ? (
         <p className="mt-6 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-          Prep list unavailable — engine offline. Save USSD *384*96428# on paper anyway.
+          Checklist unavailable — engine offline. Save USSD *384*96428# option 7 on paper anyway.
         </p>
       ) : (
         <ul className="mt-6 space-y-2">
           {tasks.map((task) => {
-            const on = Boolean(ticks[task.id]);
+            const on = Boolean(task.completed);
             return (
               <li key={task.id}>
                 <button
                   type="button"
-                  onClick={() => toggle(task.id)}
+                  onClick={() => toggle(task.id, !on)}
                   aria-pressed={on}
                   className={cn(
                     "flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-left transition-colors sm:px-5",
@@ -109,8 +176,13 @@ export function PrepList({ role }: { role: RieraaRole | null }) {
                   >
                     {on ? "✓" : ""}
                   </span>
-                  <span className={cn("text-base font-medium leading-snug", on && "text-muted-foreground")}>
-                    {task.title}
+                  <span>
+                    <span className={cn("block text-base font-medium leading-snug", on && "text-muted-foreground")}>
+                      {task.title}
+                    </span>
+                    {task.how ? (
+                      <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{task.how}</span>
+                    ) : null}
                   </span>
                 </button>
               </li>

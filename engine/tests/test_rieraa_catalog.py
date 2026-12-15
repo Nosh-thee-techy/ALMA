@@ -46,6 +46,8 @@ class CatalogTests(unittest.TestCase):
         wards = {p["ward_id"] for p in rieraa_catalog.policy_projects()["projects"]}
         self.assertGreaterEqual(len(wards), 7)
         self.assertIn("kalam", wards)
+        self.assertIn("mathare", wards)
+        self.assertIn("kibera", wards)
 
     def test_trader_and_student_playbooks(self):
         self.assertIn("stock", get_playbook_line("trader", "safe", "en").lower())

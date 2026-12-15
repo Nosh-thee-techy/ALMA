@@ -85,7 +85,7 @@ class ScoreArchitectureTests(unittest.TestCase):
         line = sms_status_line(result, "Clear drainage so crop roots do not drown and more words " * 8)
         self.assertLessEqual(len(line), 160)
         self.assertIn("WATCH", line)
-        self.assertTrue(line.startswith("ALMA After:"))
+        self.assertTrue(line.startswith("ALMA Before:"))
 
     def test_ussd_head_separates_prep_and_hazard(self):
         result = {

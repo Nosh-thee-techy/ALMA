@@ -199,7 +199,9 @@ def sms_status_line(result: dict[str, Any], next_tip: str = "") -> str:
     pct = int(result.get("scorePercent") or 0)
     hazard = result.get("hazardLevel") or "WATCH"
     tip = " ".join((next_tip or "").split())
-    head = f"ALMA After: {state} {pct}. Hazard {hazard}."
+    phase = str(result.get("eventPhase") or "pre_risk")
+    label = "After" if phase == "post_risk" else "Before"
+    head = f"ALMA {label}: {state} {pct}. Hazard {hazard}."
     remain = 160 - len(head) - 1
     if tip and remain > 12:
         clip = tip if len(tip) <= remain else tip[: remain - 1].rstrip() + "."
@@ -214,4 +216,6 @@ def ussd_status_head(result: dict[str, Any], done: int, total: int) -> str:
     state = result.get("preparednessState") or "UNPREPARED"
     pct = int(result.get("scorePercent") or 0)
     hazard = result.get("hazardLevel") or "WATCH"
-    return f"{state} {pct} · {hazard} {done}/{total}"
+    phase = str(result.get("eventPhase") or "pre_risk")
+    label = "After" if phase == "post_risk" else "Before"
+    return f"{label} {state} {pct} · {hazard} {done}/{total}"

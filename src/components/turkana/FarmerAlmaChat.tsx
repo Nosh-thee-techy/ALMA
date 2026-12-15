@@ -165,7 +165,7 @@ export function FarmerAlmaChat({
 
   return (
     <div className="-mx-4 -mb-4 flex min-h-[calc(100%-0.5rem)] flex-col">
-      <p className="px-4 pb-2 text-sm leading-relaxed text-foreground/80">{copy.speakHint}</p>
+      <p className="px-4 pb-2 text-sm leading-relaxed text-muted-foreground">{copy.speakHint}</p>
       <div className="flex flex-wrap gap-1 px-4 pb-2">
         {chips.map((chip) => (
           <button

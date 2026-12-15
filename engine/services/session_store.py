@@ -210,6 +210,21 @@ def _ensure_rieraa_tables(c: sqlite3.Connection) -> None:
           ward_id TEXT,
           created_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS public_readiness_ticks (
+          session_id TEXT NOT NULL,
+          item_id TEXT NOT NULL,
+          completed INTEGER NOT NULL DEFAULT 0,
+          updated_at REAL NOT NULL,
+          PRIMARY KEY (session_id, item_id)
+        );
+        CREATE TABLE IF NOT EXISTS rain_stamps (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ward_id TEXT,
+          status TEXT NOT NULL,
+          note TEXT NOT NULL DEFAULT '',
+          actor TEXT,
+          created_at REAL NOT NULL
+        );
         """
     )
 
@@ -1426,3 +1441,77 @@ def list_rieraa_flags(limit: int = 40) -> list[dict[str, Any]]:
             (limit,),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def set_public_tick(session_id: str, item_id: str, completed: bool) -> dict[str, Any]:
+    sid = (session_id or "").strip()[:80]
+    iid = (item_id or "").strip()[:120]
+    if not sid or not iid:
+        return {"ok": False, "error": "session_and_item_required"}
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO public_readiness_ticks(session_id, item_id, completed, updated_at)
+            VALUES(?,?,?,?)
+            ON CONFLICT(session_id, item_id) DO UPDATE SET
+              completed=excluded.completed,
+              updated_at=excluded.updated_at
+            """,
+            (sid, iid, 1 if completed else 0, now),
+        )
+    return {"ok": True, "session_id": sid, "item_id": iid, "completed": bool(completed)}
+
+
+def list_public_ticks(session_id: str) -> dict[str, bool]:
+    sid = (session_id or "").strip()
+    if not sid:
+        return {}
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT item_id, completed FROM public_readiness_ticks WHERE session_id=?",
+            (sid,),
+        ).fetchall()
+    return {str(r["item_id"]): bool(r["completed"]) for r in rows}
+
+
+def add_rain_stamp(
+    *,
+    status: str,
+    ward_id: str | None = None,
+    note: str = "",
+    actor: str | None = None,
+) -> dict[str, Any]:
+    st = (status or "").strip().lower()
+    if st not in ("unconfirmed", "confirmed"):
+        st = "unconfirmed"
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            """
+            INSERT INTO rain_stamps(ward_id, status, note, actor, created_at)
+            VALUES(?,?,?,?,?)
+            """,
+            ((ward_id or "").strip() or None, st, (note or "").strip()[:400], actor, now),
+        )
+        rid = int(c.execute("SELECT last_insert_rowid()").fetchone()[0])
+        row = c.execute("SELECT * FROM rain_stamps WHERE id=?", (rid,)).fetchone()
+    return dict(row)
+
+
+def latest_rain_stamp(ward_id: str | None = None) -> dict[str, Any] | None:
+    with _conn() as c:
+        if ward_id:
+            row = c.execute(
+                """
+                SELECT * FROM rain_stamps
+                WHERE ward_id=? OR ward_id IS NULL
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (ward_id,),
+            ).fetchone()
+        else:
+            row = c.execute(
+                "SELECT * FROM rain_stamps ORDER BY created_at DESC LIMIT 1"
+            ).fetchone()
+    return dict(row) if row else None

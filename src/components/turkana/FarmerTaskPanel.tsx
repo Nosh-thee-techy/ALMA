@@ -38,7 +38,7 @@ export function FarmerTaskPanel({
       <section>
         <h2 className="text-base font-bold">{copy.stillTodo}</h2>
         {todo.length === 0 ? (
-          <p className="mt-2 text-sm text-foreground/80">{copy.allDone}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{copy.allDone}</p>
         ) : (
           <Accordion type="single" collapsible className="mt-1">
             {todo.map((item) => (
@@ -80,7 +80,7 @@ export function FarmerTaskPanel({
       <section>
         <h2 className="text-base font-bold">{copy.alreadyDone}</h2>
         {done.length === 0 ? (
-          <p className="mt-2 text-sm text-foreground/80">{copy.stillTodo}.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{copy.stillTodo}.</p>
         ) : (
           <ul className="mt-2 space-y-3">
             {done.map((item) => (
@@ -89,7 +89,7 @@ export function FarmerTaskPanel({
                 <div>
                   <p className="text-sm font-medium leading-snug">{item.task}</p>
                   {item.afterEffect ? (
-                    <p className="mt-1 text-sm text-foreground/80">{item.afterEffect}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.afterEffect}</p>
                   ) : null}
                 </div>
               </li>

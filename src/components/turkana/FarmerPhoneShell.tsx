@@ -44,7 +44,7 @@ export function FarmerPhoneShell({
   }, []);
 
   return (
-    <div className="min-h-dvh bg-[#1f1810] md:flex md:items-center md:justify-center md:py-6">
+    <div className="min-h-dvh bg-background md:flex md:items-center md:justify-center md:bg-[#1f1810] md:py-6">
       <div
         className={cn(
           "relative mx-auto flex h-dvh w-full flex-col bg-background text-foreground",
@@ -53,11 +53,11 @@ export function FarmerPhoneShell({
           "md:shadow-[0_28px_70px_rgba(20,12,6,0.55)]",
         )}
       >
-        <header className="shrink-0 border-b border-border bg-[oklch(0.93_0.03_78)] px-4 pb-3 pt-[max(0.65rem,env(safe-area-inset-top))]">
-          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span className="tabular-nums font-bold text-foreground">{now}</span>
-            <span className="font-bold tracking-wide">ALMA After</span>
-            <span className="flex items-center gap-1" aria-hidden>
+        <header className="shrink-0 border-b border-border bg-card px-4 pb-3 pt-[max(0.65rem,env(safe-area-inset-top))] text-card-foreground">
+          <div className="mb-2 flex items-center justify-between text-xs font-bold text-muted-foreground">
+            <span className="tabular-nums text-card-foreground">{now}</span>
+            <span className="tracking-wide text-card-foreground">ALMA After</span>
+            <span className="flex items-center gap-1 text-card-foreground" aria-hidden>
               <Signal className="h-3.5 w-3.5" />
             </span>
           </div>
@@ -73,8 +73,10 @@ export function FarmerPhoneShell({
               ) : null}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg font-bold leading-tight">{title}</h1>
-              {subtitle ? <p className="mt-0.5 text-sm text-foreground/80">{subtitle}</p> : null}
+              <h1 className="text-lg font-bold leading-tight text-card-foreground">{title}</h1>
+              {subtitle ? (
+                <p className="mt-0.5 text-sm font-medium text-muted-foreground">{subtitle}</p>
+              ) : null}
             </div>
           </div>
           {onLang ? (
@@ -86,7 +88,9 @@ export function FarmerPhoneShell({
                   onClick={() => onLang(item.id)}
                   className={cn(
                     "min-h-8 rounded-md px-2 text-xs font-bold",
-                    lang === item.id ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
+                    lang === item.id
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-secondary text-secondary-foreground",
                   )}
                   aria-pressed={lang === item.id}
                   title={item.name}

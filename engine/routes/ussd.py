@@ -234,6 +234,7 @@ def _readiness_con(session_id: str, phone: str, lang: str, payload: dict) -> Pla
                 "ussdHead": screen.get("ussdHead"),
                 "preparednessState": screen.get("preparednessState"),
                 "hazardLevel": screen.get("hazardLevel"),
+                "phase": screen.get("phase") or "pre_risk",
             },
         )
     )

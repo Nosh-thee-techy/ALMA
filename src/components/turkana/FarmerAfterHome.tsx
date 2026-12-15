@@ -56,7 +56,7 @@ export function FarmerAfterHome({
 }) {
   const copy = farmerCopy(lang);
   const ink = onRed ? "text-risk-severe-foreground" : "text-foreground";
-  const muted = onRed ? "opacity-90" : "text-foreground/80";
+  const muted = onRed ? "opacity-95" : "text-muted-foreground";
 
   return (
     <div className="space-y-6">
@@ -112,7 +112,7 @@ export function FarmerAfterHome({
       <section>
         <h2 className="text-base font-bold">{copy.myCrops}</h2>
         {assets.length === 0 ? (
-          <p className="mt-2 text-sm text-foreground/80">Register crops, animals, or fishing gear so Alma can speak to them by name.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Register crops, animals, or fishing gear so Alma can speak to them by name.</p>
         ) : (
           <ul className="mt-2 divide-y divide-border">
             {assets.map((asset) => (

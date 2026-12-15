@@ -9,6 +9,19 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from services.prep_help import (  # noqa: F401 — public API for app / USSD / voice / Telegram
+    HELP_HONESTY,
+    HELP_SOURCES,
+    LOCATION_PREP_TASKS,
+    LOCATIONS,
+    card_from_live,
+    location_prep_tasks,
+    prep_help_card,
+    resolve_location,
+    resolve_role,
+    resolve_situation,
+)
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -43,7 +56,17 @@ def recovery_services() -> dict[str, Any]:
     return _load("recovery_services.json")
 
 
-def why_no_rains(*, outlook: str, rain_24h_mm: float, rain_3d_mm: float) -> dict[str, Any]:
+def why_no_rains(
+    *,
+    outlook: str,
+    rain_24h_mm: float,
+    rain_3d_mm: float,
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    community: str | None = None,
+    role: str | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
     """Plain-language watch vs non-occurrence. Does not change the flood tier."""
     from services.climatic_impact import farmer_briefing, get_cascade
     from services.forecast_outlook import classify_rain_arrival
@@ -88,6 +111,16 @@ def why_no_rains(*, outlook: str, rain_24h_mm: float, rain_3d_mm: float) -> dict
         "engine": "ALMA outlook (rules, not ML)",
         "drought": drought,
         "drought_label": (cascade or {}).get("label") if kind == "non_occurrence" else None,
+        "prep_help": prep_help_card(
+            ward_id=ward_id,
+            area_id=area_id,
+            community=community,
+            role=role,
+            phase="prep",
+            climate_state="dry_spell" if kind == "non_occurrence" else None,
+            outlook_kind=kind,
+            lang=lang,
+        ),
     }
 
 
@@ -101,6 +134,7 @@ PREP_TASKS: dict[str, list[tuple[str, str]]] = {
         ("farmer:drain", "Clear drainage so crop roots do not drown if rain does arrive."),
         ("farmer:seed", "Move seed stock to elevated dry storage."),
         ("farmer:harvest", "If the 36-hour window is open, harvest what is ripe."),
+        ("farmer:help", "Ask ward extension for KALRO-style seed and drainage notes — not a live KALRO feed."),
     ],
     "student": [
         ("student:route", "Name the dry commute — which roads flood, which stay high."),
@@ -111,6 +145,7 @@ PREP_TASKS: dict[str, list[tuple[str, str]]] = {
         ("herder:route", "Name Corridor B (or the ridge for this ward) — not “somewhere higher.”"),
         ("herder:fodder", "Store fodder dry above the flood line."),
         ("herder:water", "Know the next water point if rains do not arrive."),
+        ("herder:help", "Ask NDMA / county livestock for destocking and fodder — seeded guidance, not a live bulletin."),
     ],
     "county": [
         ("county:fanout", "Rehearse SMS fan-out while the queue is quiet."),
@@ -130,11 +165,30 @@ PREP_TASKS: dict[str, list[tuple[str, str]]] = {
 }
 
 
-def prep_for_role(role: str | None) -> dict[str, Any]:
+def prep_for_role(
+    role: str | None,
+    *,
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    phase: str | None = None,
+) -> dict[str, Any]:
     from services.playbook_loader import get_playbook_line
 
     key = (role or "").strip().lower()
-    tasks = PREP_TASKS.get(key) or PREP_TASKS["general"]
+    tasks = list(PREP_TASKS.get(key) or PREP_TASKS["general"])
+    loc = resolve_location(ward_id=ward_id, area_id=area_id)
+    phase_key = "after" if (phase or "").lower() in ("post_risk", "after", "recover") else "before"
+    seen = {i for i, _ in tasks}
+    for extra_id, extra_task in location_prep_tasks(loc, key, phase_key):
+        if extra_id not in seen:
+            tasks.append((extra_id, extra_task))
+            seen.add(extra_id)
+    card = card_from_live(
+        ward_id=ward_id,
+        area_id=area_id,
+        role=key,
+        phase=phase_key,
+    )
     sector = {
         "trader": "trader",
         "farmer": "farmer",
@@ -147,10 +201,14 @@ def prep_for_role(role: str | None) -> dict[str, Any]:
     return {
         "ok": True,
         "role": key or None,
+        "location_id": loc,
         "tasks": [{"id": i, "title": t} for i, t in tasks],
         "playbook_line": line,
-        "honesty": "Playbook copy and prep ticks — not a live field officer.",
-        "data_quality": "seeded_demo",
+        "prep_help": card,
+        "how_to_get_better": card.get("how_to_get_better"),
+        "where_to_get_help": card.get("where_to_get_help"),
+        "honesty": card.get("honesty") or "Playbook copy and prep ticks — not a live field officer.",
+        "data_quality": card.get("data_quality") or "seeded",
     }
 
 

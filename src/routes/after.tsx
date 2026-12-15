@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { PrepList } from "@/components/rieraa/PrepList";
 import { RieraaShell } from "@/components/rieraa/RieraaShell";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { VerificationAudit } from "@/components/rieraa/VerificationAudit";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/after")({
 type Service = { id: string; title: string; body: string };
 
 function AfterBody() {
-  const { role, signOn } = useRieraa();
+  const { role, signOn, wardId } = useRieraa();
   const [services, setServices] = useState<Service[]>([]);
   const [honesty, setHonesty] = useState("");
   const [flags, setFlags] = useState<Array<Record<string, string>>>([]);
@@ -66,6 +67,8 @@ function AfterBody() {
       </header>
 
       <SignLayer tier="watch" visible={signOn} />
+
+      <PrepList role={role || "farmer"} phase="recover" wardId={wardId} />
 
       <section>
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What to do next</h2>
