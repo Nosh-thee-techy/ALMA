@@ -124,8 +124,8 @@ export function PrepList({
         <div>
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{heading}</h2>
           <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
-            {roleLine(role, stage)} Farmer is first livelihood. Same engine as After — labels follow
-            the phase.
+            {roleLine(role, stage)} Rehearse the desk before water arrives — recovery is a different
+            stage.
           </p>
         </div>
         {tasks.length ? (

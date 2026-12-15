@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AskAlma } from "@/components/rieraa/AskAlma";
+import { FarmerReadinessOffer } from "@/components/rieraa/FarmerReadinessOffer";
 import { PolicyBoard, type PolicyProject } from "@/components/rieraa/PolicyBoard";
 import { PrepList } from "@/components/rieraa/PrepList";
 import { StageGate } from "@/components/rieraa/StageGate";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { WhyNoRains, type WhyNoRainsData } from "@/components/rieraa/WhyNoRains";
 import { engineBaseUrl } from "@/lib/alma-engine";
+import { useAuth } from "@/lib/auth";
 import { useRieraa } from "@/lib/rieraa";
 import { stageBlurb } from "@/lib/rieraa-copy";
 
@@ -22,6 +24,8 @@ export const Route = createFileRoute("/before")({
 });
 
 function BeforeBody() {
+  const { session } = useAuth();
+  const desk = Boolean(session);
   const { role, wardId, wardName, signOn, areaId } = useRieraa();
   const [why, setWhy] = useState<WhyNoRainsData | null>(null);
   const [projects, setProjects] = useState<PolicyProject[]>([]);
@@ -54,23 +58,14 @@ function BeforeBody() {
   return (
     <div className="space-y-16">
       <header className="rieraa-basin max-w-3xl pb-4">
-        <p className="text-xs font-bold uppercase tracking-[0.28em] text-primary">Before the event</p>
-        <h1 className="mt-3 text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
-          Why the sky is doing this — and what you can prepare.
+        <h1 className="text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
+          Prepare — read the climate, then get ready.
         </h1>
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{stageBlurb("before")}</p>
       </header>
 
       <SignLayer tier="watch" visible={signOn} phase="prep" />
       <WhyNoRains why={why} />
-      <PrepList role={role || "farmer"} phase="prep" wardId={wardId} />
-      <AskAlma
-        wardName={wardName}
-        wardId={wardId}
-        areaId={areaId}
-        role={role || "farmer"}
-        defaultMode="readiness"
-      />
       <PolicyBoard
         projects={
           areaId === "nairobi"
@@ -81,6 +76,20 @@ function BeforeBody() {
         wardId={wardId}
         wardName={wardName}
       />
+      {desk ? (
+        <>
+          <PrepList role={role || "county"} phase="prep" wardId={wardId} />
+          <AskAlma
+            wardName={wardName}
+            wardId={wardId}
+            areaId={areaId}
+            role={role || "county"}
+            defaultMode="readiness"
+          />
+        </>
+      ) : (
+        <FarmerReadinessOffer />
+      )}
     </div>
   );
 }

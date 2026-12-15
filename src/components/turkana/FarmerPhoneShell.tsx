@@ -56,7 +56,7 @@ export function FarmerPhoneShell({
         <header className="shrink-0 border-b border-border bg-card px-4 pb-3 pt-[max(0.65rem,env(safe-area-inset-top))] text-card-foreground">
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-muted-foreground">
             <span className="tabular-nums text-card-foreground">{now}</span>
-            <span className="tracking-wide text-card-foreground">ALMA After</span>
+            <span className="tracking-wide text-card-foreground">Readiness</span>
             <span className="flex items-center gap-1 text-card-foreground" aria-hidden>
               <Signal className="h-3.5 w-3.5" />
             </span>
@@ -107,7 +107,7 @@ export function FarmerPhoneShell({
         {showNav ? (
           <nav
             className="grid shrink-0 grid-cols-4 border-t border-border bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
-            aria-label="After app"
+            aria-label="Readiness"
           >
             {tabs.map((item) => {
               const Icon = item.icon;

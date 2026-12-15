@@ -136,15 +136,23 @@ export function MarketingLanding() {
               Farmers
             </h2>
             <p className="mt-4 max-w-[36rem] text-base leading-relaxed">
-              The demo user we walk. Readiness, SMS / USSD {ussdDialCode}, voice, and sign — on the
-              same Before / During / After timeline, not a second product.
+              The demo user we walk. Readiness is their dashboard: this week’s actions, Alma, and the
+              feature phone (SMS / USSD {ussdDialCode}). Not a toggle on the county stages.
             </p>
-            <Link
-              to="/phone"
-              className="mt-6 inline-flex h-11 items-center border border-[#1f6b72] px-5 text-sm font-semibold text-[#1f6b72] hover:bg-[#1f6b72] hover:text-[#f3ead8]"
-            >
-              Open the feature phone
-            </Link>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/readiness"
+                className="inline-flex h-11 items-center bg-[#1f6b72] px-5 text-sm font-semibold text-[#f3ead8] hover:bg-[#18555b]"
+              >
+                Open readiness
+              </Link>
+              <Link
+                to="/phone"
+                className="inline-flex h-11 items-center border border-[#1f6b72] px-5 text-sm font-semibold text-[#1f6b72] hover:bg-[#1f6b72] hover:text-[#f3ead8]"
+              >
+                Feature phone
+              </Link>
+            </div>
           </div>
         </section>
 

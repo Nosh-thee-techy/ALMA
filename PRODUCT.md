@@ -10,7 +10,7 @@ web
 
 **Primary — First-line responders and agricultural organizations:** County disaster officers, NGO responders, and agri desks who run early action from a laptop. They sign in (existing ALMA desk auth) and then work the platform.
 
-**Primary — Farmers:** The demo last-mile user. Readiness, SMS/USSD/voice/sign on the same Before / During / After timeline. SOS is never behind an account.
+**Primary — Farmers:** The demo last-mile user. Their dashboard is **Readiness** (`/readiness`): this week’s actions, Alma, and the feature phone. SMS/USSD/voice/sign are channels, not a toggle on the county stages. SOS is never behind an account.
 
 *(updated from explicit 2026-12-15 copy: not “innovations”; farmers, not an agency.)*
 
@@ -30,8 +30,9 @@ ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those 
 
 ## Operating Context
 
-- **Marketing (`/`):** Short public site. Two audiences: first-line responders and agricultural organizations, and farmers. Timeline named as the way of working — not three giant stage buttons as the only door.
-- **Platform (after ALMA desk sign-in, `/home`):** Operator desk. Before / During / After and area (Omo–Turkana rain+dam vs Nairobi rain-only) live here.
+- **Marketing (`/`):** Short public site. Two audiences, two doors: responders sign in to the desk; farmers open Readiness. No user-type toggle on one page.
+- **Platform (after ALMA desk sign-in, `/home`):** Operator desk. Before (prepare / climate) · During (respond / SOS) · After (recover / audit) and area (Omo–Turkana rain+dam vs Nairobi rain-only) live here. Those stages are not a second farmer checklist.
+- **Farmer Readiness (`/readiness`):** Farmer dashboard. Feature phone (`/phone`) is the last-mile channel for the same tips.
 - **Public ungated SOS (`/sos`):** Always available, no login wall. Small persistent SOS path from marketing.
 - **Public stage deep links (`/before`, `/during`, `/after`):** May remain; they are not the landing.
 - Cross-border Omo–Turkana pilot (Kenya / Ethiopia sides), with expansion zones signaled for Tana River System and Northern Arid Lands.
@@ -75,6 +76,7 @@ ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those 
 4. **Low-bandwidth parity** — feature-phone SMS/USSD is a first-class surface, not a footnote to the dashboard.
 5. **Domain language stays precise** — keep Compound Risk, Hydrograph, Propagation Delay, NDVI Forage Index, and Sector Playbooks intact.
 6. **Landing is not the desk** — visitors sign in simply, then operate; SOS stays public.
+7. **One dashboard per user** — responders work the desk; farmers work Readiness. Do not switch users with a toggle on the same page.
 
 ## Accessibility & Inclusion
 

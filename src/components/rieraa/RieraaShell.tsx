@@ -6,12 +6,10 @@ import { EngineStrip } from "@/components/rieraa/EngineChip";
 import { SosFab } from "@/components/rieraa/SosFab";
 import {
   RIERAA_AREAS,
-  RIERAA_AUDIENCES,
   RIERAA_CHANNELS,
   RIERAA_STAGES,
   useRieraa,
   wardsForArea,
-  type RieraaAudience,
   type RieraaStage,
 } from "@/lib/rieraa";
 import type { OperatingAreaId } from "@/lib/turkana-data";
@@ -23,16 +21,15 @@ export function RieraaShell({
   children,
   engines,
   landing = false,
+  slim = false,
 }: {
   children: ReactNode;
   engines?: string[];
   landing?: boolean;
+  /** Channel pages (feature phone): no stage maze, no user switcher. */
+  slim?: boolean;
 }) {
   const {
-    audience,
-    skippedRole,
-    skipRole,
-    setAudience,
     stage,
     setStage,
     channel,
@@ -44,6 +41,7 @@ export function RieraaShell({
     wardName,
     damCoupled,
   } = useRieraa();
+  const hideMaze = landing || slim;
   const wards = wardsForArea(areaId);
   const pathname = useRouterState({
     select: (s: { location: { pathname: string } }) => s.location.pathname,
@@ -95,7 +93,7 @@ export function RieraaShell({
                 ))}
               </select>
             </label>
-            {!landing ? (
+            {!hideMaze ? (
               <label className="hidden min-w-[10rem] lg:block">
                 <span className="sr-only">Ward</span>
                 <select
@@ -118,43 +116,9 @@ export function RieraaShell({
         <div className="rieraa-river" />
       </header>
 
-      {!landing ? (
+      {!hideMaze ? (
       <div className="relative z-[1] mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-          Who this stage is for
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {RIERAA_AUDIENCES.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => setAudience(a.id as RieraaAudience)}
-              className={cn(
-                "rounded-xl border px-4 py-3 text-left transition-colors",
-                audience === a.id
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border/80 bg-card/70 hover:border-foreground/40",
-              )}
-            >
-              <p className="text-sm font-bold">{a.label}</p>
-              <p className={cn("mt-0.5 text-xs", audience === a.id ? "opacity-80" : "text-muted-foreground")}>
-                {a.beat}
-              </p>
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={skipRole}
-          className={cn(
-            "mt-2 rounded-full px-1 py-1 text-xs font-bold",
-            skippedRole && !audience ? "text-foreground underline" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          Skip
-        </button>
-
-        <div className="mt-3 flex flex-wrap gap-2 sm:hidden">
+        <div className="flex flex-wrap gap-2 sm:hidden">
           <select
             value={areaId}
             onChange={(e) => setAreaId(e.target.value as OperatingAreaId)}
@@ -240,7 +204,7 @@ export function RieraaShell({
         id="rieraa-main"
         className={cn(
           "relative z-[1] mx-auto max-w-6xl px-4 sm:px-6",
-          landing ? "py-4 sm:py-5" : "py-10",
+          landing || slim ? "py-4 sm:py-5" : "py-10",
         )}
       >
         {children}
@@ -249,14 +213,18 @@ export function RieraaShell({
       <footer className="relative z-[1] mt-4 border-t border-border/70 bg-card/40">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
-            {landing ? (
+            {landing || slim ? (
               <p className="text-sm text-muted-foreground">
-                {damCoupled ? "Omo River · Lake Turkana" : "Nairobi · urban rain — no dam"}
+                {slim
+                  ? "Feature phone is a last-mile channel. The farmer dashboard is Readiness."
+                  : damCoupled
+                    ? "Omo River · Lake Turkana"
+                    : "Nairobi · urban rain — no dam"}
               </p>
             ) : (
               <>
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Inside the stages</p>
-                <p className="mt-2 max-w-md text-sm font-bold">Engines, not separate apps.</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">County stages</p>
+                <p className="mt-2 max-w-md text-sm font-bold">Before prepares. During responds. After recovers.</p>
                 <div className="mt-4">
                   <EngineStrip active={engines} />
                 </div>
@@ -264,7 +232,10 @@ export function RieraaShell({
             )}
           </div>
           <div className="flex flex-wrap gap-4 text-sm font-bold">
-            <Link to="/phone" className="text-primary underline-offset-4 hover:underline">
+            <Link to="/readiness" className="text-primary underline-offset-4 hover:underline">
+              Farmer readiness
+            </Link>
+            <Link to="/phone" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               Feature phone
             </Link>
             <Link to="/login" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">

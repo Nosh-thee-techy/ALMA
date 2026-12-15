@@ -16,7 +16,7 @@ export const Route = createFileRoute("/phone")({
     ],
   }),
   component: () => (
-    <RieraaShell engines={["alma", "elma", "sign"]}>
+    <RieraaShell engines={["alma", "elma", "sign"]} slim>
       <PhoneSimulator />
     </RieraaShell>
   ),

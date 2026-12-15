@@ -25,11 +25,11 @@ export const ENGINE_ATTRIBUTIONS = [
 
 const STAGE_BLURB: Record<RieraaStage, string> = {
   before:
-    "Understand the climate signal — including when expected rains do not arrive — then prepare, and see what the county said it would build.",
+    "County stage: read the climate signal — including when expected rains do not arrive — and see what the county said it would build. Farmers prepare in Readiness, not here.",
   during:
-    "The same compound-risk number as the operator desk, plus shelter occupancy and whether radar and rainfall agree. SOS is always one tap away.",
+    "County stage: the same compound-risk number as the desk, shelter occupancy, and whether radar and rainfall agree. SOS is always one tap away.",
   after:
-    "Practical recovery for your livelihood, pointers to local services, and an audit trail. Eligibility flags are not payouts.",
+    "County stage: recovery pointers, then an audit trail. This is not the same checklist as Before. Farmer tasks live in Readiness. Eligibility flags are not payouts.",
 };
 
 const ROLE_PREP: Record<RieraaRole, { before: string; during: string; after: string }> = {

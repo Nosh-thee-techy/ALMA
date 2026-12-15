@@ -8,10 +8,10 @@ import { FarmerAfterApp } from "@/components/turkana/FarmerAfterApp";
 export const Route = createFileRoute("/readiness")({
   head: () => ({
     meta: [
-      { title: "After — My Readiness — ALMA" },
+      { title: "Readiness — farmer dashboard" },
       {
         name: "description",
-        content: "Farmer After app: what to do after the flood. Same SMS tips as USSD 7 and voice 6.",
+        content: "Farmer readiness: this week’s actions, Alma, and the feature phone. Same SMS tips as USSD 7.",
       },
     ],
   }),

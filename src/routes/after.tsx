@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
-import { PrepList } from "@/components/rieraa/PrepList";
+import { FarmerReadinessOffer } from "@/components/rieraa/FarmerReadinessOffer";
 import { StageGate } from "@/components/rieraa/StageGate";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { VerificationAudit } from "@/components/rieraa/VerificationAudit";
 import { engineBaseUrl } from "@/lib/alma-engine";
+import { useAuth } from "@/lib/auth";
 import { useRieraa } from "@/lib/rieraa";
 import { roleLine, stageBlurb } from "@/lib/rieraa-copy";
 
@@ -24,7 +25,9 @@ export const Route = createFileRoute("/after")({
 type Service = { id: string; title: string; body: string };
 
 function AfterBody() {
-  const { role, signOn, wardId } = useRieraa();
+  const { session } = useAuth();
+  const desk = Boolean(session);
+  const { role, signOn } = useRieraa();
   const [services, setServices] = useState<Service[]>([]);
   const [honesty, setHonesty] = useState("");
   const [flags, setFlags] = useState<Array<Record<string, string>>>([]);
@@ -61,22 +64,21 @@ function AfterBody() {
     <div className="space-y-16">
       <header className="rieraa-basin max-w-3xl pb-4">
         <h1 className="text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
-          Go home. Then prove what happened.
+          Recover — go home, then prove what happened.
         </h1>
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{stageBlurb("after")}</p>
-        <p className="mt-4 text-base font-medium">{roleLine(role, "after")}</p>
+        {desk ? <p className="mt-4 text-base font-medium">{roleLine(role, "after")}</p> : null}
       </header>
 
       <SignLayer tier="watch" visible={signOn} phase="recover" />
 
-      <PrepList role={role || "farmer"} phase="recover" wardId={wardId} />
-
       <section>
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What to do next</h2>
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Local recovery, not a second checklist</h2>
         <SignSpeak intentId="recover.where_help" className="mt-5" />
         {services.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            No recovery pointers for this role yet — pick a role, or skip for the general county line.
+            No recovery pointers yet — county lines appear when the engine is up. Farmer tasks live in
+            Readiness.
           </p>
         ) : (
           <ul className="mt-6 space-y-6">
@@ -91,12 +93,16 @@ function AfterBody() {
         {honesty ? <HonestyNote className="mt-6">{honesty}</HonestyNote> : null}
       </section>
 
-      <VerificationAudit
-        flags={flags}
-        eligibility={eligibility}
-        aetherisNote={aetherisNote}
-        alertsNote={alertsNote}
-      />
+      {desk ? (
+        <VerificationAudit
+          flags={flags}
+          eligibility={eligibility}
+          aetherisNote={aetherisNote}
+          alertsNote={alertsNote}
+        />
+      ) : (
+        <FarmerReadinessOffer />
+      )}
     </div>
   );
 }

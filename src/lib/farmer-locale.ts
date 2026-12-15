@@ -38,7 +38,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    after: "After",
+    after: "Now",
     todo: "To do",
     alma: "Alma",
     dial: "Dial",
@@ -62,7 +62,7 @@ const COPY: Record<
     playVoice: "Play Alma",
   },
   sw: {
-    after: "Baada",
+    after: "Sasa",
     todo: "Kazi",
     alma: "Alma",
     dial: "Piga",
@@ -86,7 +86,7 @@ const COPY: Record<
     playVoice: "Sikiliza Alma",
   },
   trk: {
-    after: "After",
+    after: "Now",
     todo: "To do",
     alma: "Alma",
     dial: "Dial",
@@ -110,7 +110,7 @@ const COPY: Record<
     playVoice: "Play Alma",
   },
   orm: {
-    after: "Booda",
+    after: "Amma",
     todo: "Hojii",
     alma: "Alma",
     dial: "Bilbila",
@@ -134,7 +134,7 @@ const COPY: Record<
     playVoice: "Alma dhaggeeffadhu",
   },
   am: {
-    after: "ከዚህ በኋላ",
+    after: "አሁን",
     todo: "ሥራ",
     alma: "አልማ",
     dial: "ደውል",

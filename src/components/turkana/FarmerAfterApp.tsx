@@ -300,7 +300,7 @@ export function FarmerAfterApp() {
         lang={lang}
         onLang={changeLang}
       >
-        <p className="text-sm text-muted-foreground">Loading After…</p>
+        <p className="text-sm text-muted-foreground">Loading readiness…</p>
       </FarmerPhoneShell>
     );
   }
@@ -317,7 +317,8 @@ export function FarmerAfterApp() {
         onLang={changeLang}
       >
         <p className="text-sm leading-relaxed text-muted-foreground">
-          After the flood. Same SMS tips as your feature phone — not the operator desk.
+          Farmer dashboard. What the climate is doing to your plots, what to do this week, talk to
+          Alma, or dial — same SMS tips as the feature phone. Not the county desk.
         </p>
         <form
           className="mt-4 space-y-3"

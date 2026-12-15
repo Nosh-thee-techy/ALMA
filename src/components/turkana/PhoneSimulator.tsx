@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FarmerReadinessOffer } from "@/components/rieraa/FarmerReadinessOffer";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { useRieraa } from "@/lib/rieraa";
@@ -465,7 +466,11 @@ export function PhoneSimulator() {
             SMS <strong className="text-foreground">{shortcode}</strong>
             {" · "}USSD <strong className="text-foreground">{ussdDialCode}</strong>
             {" · "}SOS <strong className="text-foreground">{sosDialCode}</strong>
-            {" — "}no account. Same engine as the public stages.
+            {" — "}the farmer’s last-mile channel. The farmer dashboard is{" "}
+            <a href="/readiness" className="font-bold text-primary underline underline-offset-4">
+              Readiness
+            </a>
+            , not a user toggle on this page.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -489,6 +494,8 @@ export function PhoneSimulator() {
           </span>
         </div>
       </div>
+
+      <FarmerReadinessOffer compact />
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
         <FeaturePhone
