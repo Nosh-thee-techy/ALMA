@@ -16,6 +16,13 @@ export type WhyNoRainsData = {
     whatThisMeans?: string[];
     label?: string;
   } | null;
+  stamp?: {
+    status?: string;
+    note?: string;
+    actor?: string | null;
+    at?: number | null;
+    honesty?: string;
+  };
 };
 
 const KIND_NOTE: Record<string, string> = {
@@ -66,9 +73,20 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
             <Measure label="Last 24 hours" value={`${fmtMm(why?.rain_24h_mm)} mm`} />
             <Measure label="Next 3-day forecast" value={`${fmtMm(why?.rain_3d_forecast_mm)} mm`} />
             <Measure label="Outlook trend" value={why?.outlook || "—"} />
+            <div>
+              <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Organizer stamp
+              </dt>
+              <dd className="mt-1 text-2xl font-bold tracking-tight">
+                {(why?.stamp?.status || "unconfirmed") === "confirmed" ? "Confirmed" : "Unconfirmed"}
+              </dd>
+              {why?.stamp?.note ? (
+                <p className="mt-1 text-xs text-muted-foreground">{why.stamp.note}</p>
+              ) : null}
+            </div>
           </dl>
           <HonestyNote className="mt-8">
-            {why?.engine || "ALMA outlook (rules, not ML)"} — never overrides the flood tier.
+            {`${why?.engine || "ALMA outlook (rules, not ML)"} — never overrides the flood tier. ${why?.stamp?.honesty || "Open-Meteo is live; stamp is a human confirm, not a new forecast."}`}
           </HonestyNote>
         </aside>
       </div>

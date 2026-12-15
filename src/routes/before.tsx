@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AskAlma } from "@/components/rieraa/AskAlma";
 import { PolicyBoard, type PolicyProject } from "@/components/rieraa/PolicyBoard";
 import { PrepList } from "@/components/rieraa/PrepList";
 import { RieraaShell } from "@/components/rieraa/RieraaShell";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/before")({
 });
 
 function BeforeBody() {
-  const { role, wardId, wardName, signOn } = useRieraa();
+  const { role, wardId, wardName, signOn, areaId } = useRieraa();
   const [why, setWhy] = useState<WhyNoRainsData | null>(null);
   const [projects, setProjects] = useState<PolicyProject[]>([]);
   const [honesty, setHonesty] = useState("Seeded policy data until live feeds are wired.");
@@ -58,8 +59,18 @@ function BeforeBody() {
 
       <SignLayer tier="watch" visible={signOn} />
       <WhyNoRains why={why} />
-      <PrepList role={role} />
-      <PolicyBoard projects={projects} honesty={honesty} wardId={wardId} wardName={wardName} />
+      <PrepList role={role || "farmer"} phase="prep" wardId={wardId} />
+      <AskAlma wardName={wardName} defaultMode="readiness" />
+      <PolicyBoard
+        projects={
+          areaId === "nairobi"
+            ? projects.filter((p) => ["mathare", "kibera", "eastlands"].includes(p.ward_id || ""))
+            : projects.filter((p) => !["mathare", "kibera", "eastlands"].includes(p.ward_id || ""))
+        }
+        honesty={honesty}
+        wardId={wardId}
+        wardName={wardName}
+      />
     </div>
   );
 }

@@ -427,4 +427,10 @@ def get_live_signals(*, force: bool = False) -> dict[str, Any]:
     }
     _CACHE["at"] = now
     _CACHE["data"] = out
+    try:
+        from services import telegram_bridge
+
+        telegram_bridge.maybe_digest(out.get("risk") or {})
+    except Exception:
+        pass
     return out

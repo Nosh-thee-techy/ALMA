@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CloudRain } from "lucide-react";
 import { AppShell } from "@/components/turkana/AppShell";
+import { RainTrustStamp } from "@/components/turkana/RainTrustStamp";
 import { DeskCard, DeskCardHeader, DeskMetric } from "@/components/turkana/DeskCard";
 import { LiveSourceBadge } from "@/components/turkana/LiveSourceBadge";
 import { OutlookBadge } from "@/components/turkana/RiskOutlookPanel";
 import { TrendChart } from "@/components/turkana/TrendChart";
 import { Button } from "@/components/ui/button";
 import { useLiveBasin } from "@/hooks/use-live-basin";
+import { useRieraa } from "@/lib/rieraa";
 import { RequireAuth } from "@/lib/require-auth";
 import { lightMeta, tierToLight } from "@/lib/status-light";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/rain")({
 });
 
 function RainPage() {
+  const { damCoupled, wardId } = useRieraa();
   const { data, loading, error, isLive } = useLiveBasin();
   const rain = data.rain;
   const rainfallTrigger = data.rainfallTrigger;
@@ -96,7 +99,8 @@ function RainPage() {
             title="Rain forecast (Open-Meteo forward)"
             description="Past rain is above; these are predicted totals ahead. The calibrated risk model uses the downstream catchment row."
           />
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className={cn("mt-5 grid gap-3", damCoupled ? "sm:grid-cols-2" : "sm:grid-cols-1")}>
+            {damCoupled ? (
             <CatchmentForecastBlock
               title="Upstream — Gibe III basin"
               subtitle="Catchment feeding the reservoir (inflow / fill-rate)"
@@ -106,9 +110,14 @@ function RainPage() {
               soilTrend={upstream?.soil_moisture?.trend}
               soilRole="inflow"
             />
+            ) : null}
             <CatchmentForecastBlock
-              title="Downstream — Omo / Turkana edge"
-              subtitle="Flood impact severity once water arrives (not dam structure)"
+              title={damCoupled ? "Downstream — Omo / Turkana edge" : "This city — local rain"}
+              subtitle={
+                damCoupled
+                  ? "Flood impact severity once water arrives (not dam structure)"
+                  : "Urban flash flood and drainage. No reservoir in this operating picture."
+              }
               forecast3d={downstream?.forecast_rainfall?.next3_day}
               forecast7d={downstream?.forecast_rainfall?.next7_day}
               outlook={downstream?.risk_outlook}
@@ -147,17 +156,28 @@ function RainPage() {
         <DeskCard>
           <DeskCardHeader
             title="Last 7 days (live)"
-            description="Daily Open-Meteo rain. Right axis is a pressure index, not SCADA fill %."
+            description={
+              damCoupled
+                ? "Daily Open-Meteo rain. Right axis is a pressure index, not SCADA fill %."
+                : "Daily Open-Meteo rain for this city. No reservoir axis."
+            }
           />
           <div className="mt-4 overflow-hidden rounded-xl border border-border/70">
-            <TrendChart data={data.trend} live />
+            <TrendChart data={data.trend} live showDam={damCoupled} />
           </div>
         </DeskCard>
+
+        <RainTrustStamp wardId={wardId} />
 
         <DeskCard>
           <DeskCardHeader title="What this means" />
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-            <li>Heavy 24h rain on wet soils means water reaches the Omo faster (downstream soil = flood-impact severity).</li>
+            <li>
+              {damCoupled
+                ? "Heavy 24h rain on wet soils means water reaches the Omo faster (downstream soil = flood-impact severity)."
+                : "Heavy 24h rain on sealed urban ground floods drains and low estates fast. This is not a dam wave."}
+            </li>
+            {damCoupled ? (
             <li>
               Check the{" "}
               <Link to="/dam" className="font-bold text-primary">
@@ -166,6 +186,7 @@ function RainPage() {
               — estimated operational release pressure updates from upstream rain + catchment soil
               (inflow / fill-rate), not dam structural sensors.
             </li>
+            ) : null}
           </ul>
         </DeskCard>
       </div>

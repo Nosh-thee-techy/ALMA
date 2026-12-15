@@ -29,7 +29,7 @@ import { sosDialCode } from "@/lib/sos-dial";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
-type Mode = "ussd" | "sms" | "call" | "sos";
+type Mode = "ussd" | "sms" | "call" | "sos" | "telegram";
 
 const WARDS = [
   { id: "kalokol", label: "Kalokol" },
@@ -37,6 +37,9 @@ const WARDS = [
   { id: "todonyang", label: "Todonyang" },
   { id: "nachukui", label: "Nachukui" },
   { id: "omorate", label: "Omorate" },
+  { id: "mathare", label: "Mathare" },
+  { id: "kibera", label: "Kibera" },
+  { id: "eastlands", label: "Eastlands" },
 ];
 
 export function PhoneSimulator() {
@@ -67,11 +70,18 @@ export function PhoneSimulator() {
   const [voiceState, setVoiceState] = useState<VoiceSimResult["parsed"] | null>(null);
   const [questionDraft, setQuestionDraft] = useState("");
   const [turnCount, setTurnCount] = useState(0);
+  const [tgDraft, setTgDraft] = useState("How do I prepare this week as a farmer?");
+  const [tgLog, setTgLog] = useState<Array<{ dir: "in" | "out"; text: string }>>([]);
+  const [tgLive, setTgLive] = useState<boolean | null>(null);
 
   useEffect(() => {
     fetch(`${engineBaseUrl()}/health`)
       .then((r) => setEngineUp(r.ok))
       .catch(() => setEngineUp(false));
+    fetch(`${engineBaseUrl()}/api/telegram/status`)
+      .then((r) => r.json())
+      .then((j) => setTgLive(Boolean(j.configured)))
+      .catch(() => setTgLive(false));
   }, []);
 
   const activeUssd = mode === "sos" ? sosDialCode : ussdDialCode;
@@ -264,6 +274,26 @@ export function PhoneSimulator() {
     setQuestionDraft("");
   }
 
+  async function sendTelegram() {
+    const body = tgDraft.trim();
+    if (!body) return;
+    setTgLog((prev) => [...prev, { dir: "out", text: body }]);
+    try {
+      const res = await fetch(`${engineBaseUrl()}/api/telegram/simulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: body, lang, chat_id: phone }),
+      });
+      const json = (await res.json()) as { reply?: string };
+      setTgLog((prev) => [...prev, { dir: "in", text: json.reply || "(no reply)" }]);
+      setTgDraft("");
+    } catch (e) {
+      toast.error("Telegram sim failed", {
+        description: e instanceof Error ? e.message : "Engine offline",
+      });
+    }
+  }
+
   const phoneTitle =
     mode === "ussd"
       ? ussdDialCode
@@ -271,6 +301,8 @@ export function PhoneSimulator() {
         ? sosDialCode
         : mode === "sms"
           ? `SMS ${shortcode}`
+          : mode === "telegram"
+            ? "Telegram"
           : callActive
             ? "Rieraa Call"
             : "Voice";
@@ -291,6 +323,19 @@ export function PhoneSimulator() {
   const screenContent =
     mode === "ussd" || mode === "sos" ? (
       ussdScreen
+    ) : mode === "telegram" ? (
+      <div className="space-y-2">
+        {tgLog.length === 0 ? (
+          <p className="text-lime-200/80">Telegram {tgLive ? "live bot" : "simulator"} — Alma Ask</p>
+        ) : (
+          tgLog.slice(-6).map((m, i) => (
+            <p key={i} className={m.dir === "out" ? "text-lime-100" : "text-lime-300/70"}>
+              {m.dir === "out" ? "→ " : "← "}
+              {m.text}
+            </p>
+          ))
+        )}
+      </div>
     ) : mode === "sms" ? (
       <div className="space-y-2">
         {smsLog.length === 0 ? (
@@ -391,6 +436,7 @@ export function PhoneSimulator() {
           onCall={() => {
             if (mode === "call") void startCall();
             else if (mode === "ussd" || mode === "sos") void resetUssd();
+            else if (mode === "telegram") void sendTelegram();
             else void textShortcode(smsDraft || "SOS");
           }}
           onEnd={() => {
@@ -402,7 +448,7 @@ export function PhoneSimulator() {
 
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="sms" className="gap-1.5 text-xs sm:text-sm">
                 <MessageSquare className="h-4 w-4" aria-hidden />
                 SMS
@@ -418,6 +464,10 @@ export function PhoneSimulator() {
               <TabsTrigger value="call" className="gap-1.5 text-xs sm:text-sm">
                 <Phone className="h-4 w-4" aria-hidden />
                 Call
+              </TabsTrigger>
+              <TabsTrigger value="telegram" className="gap-1.5 text-xs sm:text-sm">
+                <Send className="h-4 w-4" aria-hidden />
+                Telegram
               </TabsTrigger>
             </TabsList>
 
@@ -539,7 +589,7 @@ export function PhoneSimulator() {
               <ul className="space-y-1 text-xs text-muted-foreground">
                 <li>1 — Flood risk now (includes nearest shelter)</li>
                 <li>2 — Move herds · 3 — Report river · 4 — Voucher</li>
-                <li>5 — Cash · 6 — Observer · 7 — After (readiness)</li>
+                <li>5 — Cash · 6 — Observer · 7 — Readiness (before / after)</li>
                 <li>SOS is a separate dial: {sosDialCode}</li>
               </ul>
             </TabsContent>
@@ -553,6 +603,40 @@ export function PhoneSimulator() {
                 <RefreshCw className="mr-1.5 h-4 w-4" />
                 New SOS session
               </Button>
+            </TabsContent>
+
+            <TabsContent value="telegram" className="mt-4 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {tgLive
+                  ? "Bot token is set — inbound webhook uses the same Alma Ask path as this simulator."
+                  : "No TELEGRAM_BOT_TOKEN. This tab is an honest simulator on the same Alma handler — not a live bot."}
+              </p>
+              <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-border bg-muted/30 p-3 text-sm">
+                {tgLog.length === 0 ? (
+                  <p className="text-muted-foreground">Ask about your ward, what was released, or how to prepare this week.</p>
+                ) : (
+                  tgLog.map((m, i) => (
+                    <p key={i} className={m.dir === "out" ? "font-medium" : "text-muted-foreground"}>
+                      {m.dir === "out" ? "You: " : "Alma: "}
+                      {m.text}
+                    </p>
+                  ))
+                )}
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  value={tgDraft}
+                  onChange={(e) => setTgDraft(e.target.value)}
+                  placeholder="Message Alma…"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void sendTelegram();
+                  }}
+                />
+                <Button type="button" size="sm" onClick={() => void sendTelegram()}>
+                  <Send className="mr-1.5 h-4 w-4" />
+                  Send
+                </Button>
+              </div>
             </TabsContent>
 
             <TabsContent value="call" className="mt-4 space-y-3">

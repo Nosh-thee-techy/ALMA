@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { engineBaseUrl } from "@/lib/alma-engine";
+import { cn } from "@/lib/utils";
+
+type Mode = "readiness" | "phone" | "explain";
+
+type Msg = { role: "you" | "alma"; text: string; source?: string };
+
+const PROMPTS: { label: string; text: string; mode: Mode }[] = [
+  {
+    label: "My ward",
+    text: "What is government doing in my ward?",
+    mode: "phone",
+  },
+  {
+    label: "What was released",
+    text: "What budget was released for drainage in this ward?",
+    mode: "phone",
+  },
+  {
+    label: "Prepare this week",
+    text: "How do I prepare this week as a farmer?",
+    mode: "readiness",
+  },
+];
+
+export function AskAlma({
+  wardName,
+  defaultMode = "phone",
+}: {
+  wardName: string;
+  defaultMode?: Mode;
+}) {
+  const [input, setInput] = useState("");
+  const [mode, setMode] = useState<Mode>(defaultMode);
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>([
+    {
+      role: "alma",
+      text: `Ask about ${wardName}: what the seeded ELMA cards say, how to prepare, or what the rain picture is. I will say unknown instead of inventing IFMIS.`,
+    },
+  ]);
+
+  async function send(text: string, nextMode: Mode = mode) {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    setMessages((m) => [...m, { role: "you", text: trimmed }]);
+    setInput("");
+    try {
+      const res = await fetch(`${engineBaseUrl()}/api/rieraa/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          mode: nextMode,
+          include_audio: false,
+        }),
+      });
+      const json = (await res.json()) as { reply?: string; source?: string };
+      setMessages((m) => [
+        ...m,
+        {
+          role: "alma",
+          text: json.reply || "Engine offline — I cannot read seeded cards right now.",
+          source: json.source,
+        },
+      ]);
+    } catch {
+      setMessages((m) => [
+        ...m,
+        { role: "alma", text: "Engine offline. Start npm run engine, then ask again." },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ask</h2>
+      <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
+        Same Alma path as the desk and Telegram. Seeded ELMA paper-vs-field — not a live government
+        feed.
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {PROMPTS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => {
+              setMode(p.mode);
+              void send(p.text, p.mode);
+            }}
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold hover:border-foreground/40"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5 space-y-3 rounded-[1.75rem] border border-border/80 bg-card/90 p-4 sm:p-6">
+        <div className="max-h-80 space-y-3 overflow-y-auto">
+          {messages.map((m, i) => (
+            <p
+              key={`${m.role}-${i}`}
+              className={cn(
+                "max-w-prose text-sm leading-relaxed",
+                m.role === "you" ? "ml-auto text-right font-medium" : "text-muted-foreground",
+              )}
+            >
+              {m.text}
+              {m.source ? (
+                <span className="mt-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                  {m.source}
+                </span>
+              ) : null}
+            </p>
+          ))}
+        </div>
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input);
+          }}
+        >
+          <label className="sr-only" htmlFor="rieraa-ask">
+            Ask Alma
+          </label>
+          <input
+            id="rieraa-ask"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask in your words…"
+            className="min-h-11 flex-1 rounded-full border border-border bg-background px-4 text-sm"
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-11 rounded-full bg-foreground px-5 text-sm font-bold text-background disabled:opacity-60"
+          >
+            {busy ? "…" : "Ask"}
+          </button>
+        </form>
+      </div>
+      <HonestyNote className="mt-4">
+        Unknown means unknown. No IFMIS scrape. Telegram uses this same handler when a bot token is
+        set.
+      </HonestyNote>
+    </section>
+  );
+}

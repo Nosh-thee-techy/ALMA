@@ -1,6 +1,6 @@
 """Alma — conversational Early Action agent for desk + phone.
 
-Uses live basin context + Gemma/Featherless for understanding, ElevenLabs for voice.
+Uses live basin context + Gemma/Featherless for understanding, Msingi (then ElevenLabs) for voice.
 """
 from __future__ import annotations
 
@@ -8,11 +8,18 @@ import json
 import re
 from typing import Any
 
-from services import elevenlabs_tts, featherless_ai, gemma_ai
+from services import featherless_ai, gemma_ai, tts
 from services.live_signals import get_live_signals
 
 
-def _platform_snapshot() -> dict[str, Any]:
+def _platform_snapshot(
+    *,
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    role: str | None = None,
+    community: str | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
     signals: dict[str, Any] = {}
     try:
         from services import live_signals as ls
@@ -44,8 +51,106 @@ def _platform_snapshot() -> dict[str, Any]:
         "pitch_line": signals.get("pitch_line") or "",
         "climatic_state": signals.get("climatic_state") or "",
         "honesty": "Dam figures are estimates — Gibe III has no public live SCADA.",
-        "cycle": "Before is prediction. During is SOS. After is My Readiness — what to do and what is already done.",
+        "cycle": "Before is prepare. During is SOS. After is recover — same readiness engine, labels follow the phase.",
+        "elma": _elma_cards(),
+        "rain_stamp": _rain_stamp_card(),
+        "prep_help": _prep_help_card(
+            ward_id=ward_id,
+            area_id=area_id,
+            role=role,
+            community=community,
+            lang=lang,
+        ),
     }
+
+
+def _elma_cards() -> dict[str, Any]:
+    """Seeded paper-vs-field only — never invent IFMIS or a live government scrape."""
+    try:
+        from services import rieraa_catalog, session_store
+
+        blob = rieraa_catalog.policy_projects()
+        flags = session_store.list_rieraa_flags(limit=12)
+        projects = []
+        for p in (blob.get("projects") or [])[:8]:
+            projects.append(
+                {
+                    "id": p.get("id"),
+                    "title": p.get("title"),
+                    "ward": p.get("ward"),
+                    "ward_id": p.get("ward_id"),
+                    "paperStatus": p.get("paperStatus"),
+                    "fieldStatus": p.get("fieldStatus"),
+                    "budgetKes": p.get("budgetKes"),
+                }
+            )
+        return {
+            "seeded": True,
+            "not_ifmis": True,
+            "honesty": blob.get("honesty")
+            or "Seeded ELMA paper-vs-field. Unknown means unknown — not a live government feed.",
+            "projects": projects,
+            "flags": [
+                {
+                    "project_id": f.get("project_id"),
+                    "reason": f.get("reason"),
+                    "ward_id": f.get("ward_id"),
+                }
+                for f in flags
+            ],
+        }
+    except Exception:
+        return {
+            "seeded": True,
+            "not_ifmis": True,
+            "honesty": "ELMA catalog unavailable. Do not invent government spend or IFMIS.",
+            "projects": [],
+            "flags": [],
+        }
+
+
+def _prep_help_card(
+    *,
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    role: str | None = None,
+    community: str | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Same catalog as USSD 7, voice digit 6, and the readiness app."""
+    try:
+        from services.prep_help import card_from_live
+
+        return card_from_live(
+            ward_id=ward_id,
+            area_id=area_id,
+            community=community,
+            role=role or "farmer",
+            lang=lang,
+        )
+    except Exception:
+        return {
+            "ok": False,
+            "honesty": "Prep/help catalog unavailable. Do not invent agronomy or a KALRO API.",
+            "data_quality": "seeded",
+        }
+
+
+def _rain_stamp_card() -> dict[str, Any]:
+    try:
+        from services import session_store
+
+        row = session_store.latest_rain_stamp()
+        if not row:
+            return {"status": "unconfirmed", "honesty": "Open-Meteo outlook is live; no organizer stamp yet."}
+        return {
+            "status": row.get("status") or "unconfirmed",
+            "actor": row.get("actor"),
+            "note": row.get("note"),
+            "honesty": "Organizer stamp on the Open-Meteo picture — not a new forecast model.",
+        }
+    except Exception:
+        return {"status": "unconfirmed"}
 
 
 def _detect_lang(text: str, preferred: str | None) -> str:
@@ -83,8 +188,66 @@ def _rule_reply(message: str, snap: dict[str, Any], lang: str) -> str:
         w in lower
         for w in ("after", "readiness", "baada", "nini nifanye", "what should i do", "recovery")
     )
+    gov = any(
+        w in lower
+        for w in (
+            "government",
+            "county",
+            "ward",
+            "ifmis",
+            "released",
+            "budget",
+            "serikali",
+            "paper",
+            "drain",
+        )
+    )
+    prepare = any(
+        w in lower
+        for w in (
+            "prepare",
+            "this week",
+            "farmer",
+            "prep",
+            "andika",
+            "jiandae",
+            "what should i do",
+            "nini nifanye",
+            "how do i",
+        )
+    )
+    help_q = any(
+        w in lower
+        for w in (
+            "where do i get help",
+            "where to get help",
+            "who can help",
+            "kalro",
+            "ndma",
+            "extension",
+            "wapi nisaidie",
+            "msaada",
+        )
+    )
 
     if lang == "sw":
+        if help_q or prepare:
+            card = snap.get("prep_help") or {}
+            if help_q and card.get("where_to_get_help"):
+                wh = card["where_to_get_help"]
+                return (
+                    f"Mimi ni Alma. Msaada: {wh.get('full') or wh.get('name')}: {wh.get('line')} "
+                    "KALRO, NDMA, Kenya Met na extension ya kata ni mwongozo uliopandwa — si API hai. "
+                    "SOS ni nambari tofauti."
+                )
+            if card.get("alma_line"):
+                return str(card["alma_line"])
+        if gov:
+            return (
+                "Kadi za ELMA ni mfano uliopandwa — si IFMIS hai, si scrape ya serikali. "
+                "Ikiwa kata yako haipo kwenye orodha, jibu ni unknown. "
+                "Usifikirie pesa zilitolewa."
+            )
         if after:
             return (
                 "Mimi ni Alma. Baada ya tukio: angalia mazao kabla ya kula au kuuza, "
@@ -107,12 +270,61 @@ def _rule_reply(message: str, snap: dict[str, Any], lang: str) -> str:
             "Nakumbusha: ALMA inaelekeza — wanadamu hujibu dharura."
         )
 
+    if gov:
+        cards = snap.get("elma") or {}
+        projects = list(cards.get("projects") or [])
+        if not projects:
+            return (
+                "I only know seeded ELMA paper-vs-field cards — not live IFMIS or a government scrape. "
+                "Unknown for this ward. Flag a discrepancy on Before if the paper does not match the ground."
+            )
+        bits = []
+        for p in projects[:3]:
+            bits.append(
+                f"{p.get('ward')}: {p.get('title')} — paper {p.get('paperStatus')}, field {p.get('fieldStatus')}."
+            )
+        return (
+            "Seeded ELMA, not a live government feed. "
+            + " ".join(bits)
+            + " If your ward is not on that list, the answer is unknown — I will not invent IFMIS."
+        )
+
+    if help_q or prepare:
+        card = snap.get("prep_help") or {}
+        line = str(card.get("alma_line") or "")
+        if help_q and card.get("where_to_get_help"):
+            wh = card["where_to_get_help"]
+            named = f"{wh.get('full') or wh.get('name')}: {wh.get('line')}"
+            if lang == "sw":
+                return (
+                    f"Mimi ni Alma. Msaada: {named} "
+                    "KALRO, NDMA, Kenya Met na extension ya kata ni mwongozo uliopandwa — si API hai, si scrape. "
+                    "SOS ni nambari tofauti."
+                )
+            return (
+                f"I'm Alma. Where to get help: {named} "
+                "KALRO, NDMA, Kenya Met, and ward extension are seeded public guidance — not a live API, not a scraper. "
+                "SOS stays a separate number. Same catalog as USSD *384*96428# option 7."
+            )
+        if line:
+            return line
+        if lang == "sw":
+            return (
+                "Mimi ni Alma. Jiandae wiki hii: safisha mifereji, panda mbegu mahali pakavu. "
+                "Uliza ofisi ya kilimo ya kata. Si ramani ya mavuno. SOS ni nambari tofauti."
+            )
+        return (
+            "I'm Alma. This week: clear drainage, lift seed, name high ground. "
+            "Ask ward extension for KALRO-style notes. Not a yield model. "
+            "Same catalog as USSD *384*96428# option 7. SOS is separate."
+        )
+
     if after:
         return (
             "I'm Alma. After the event: inspect crops before eating or selling, "
             "rest flooded pasture for seven days, treat drinking water. "
             "Dial *384*96428# then 7, or press 6 on the helpline. "
-            "SOS is during the flood — My Readiness is what you do when the water has moved."
+            "SOS is during the flood — readiness After is recover, Before is prepare. Same engine."
         )
 
     if greeting and len(lower.split()) <= 6:
@@ -139,12 +351,103 @@ def chat(
     include_audio: bool = True,
     mode: str = "desk",  # desk | explain | phone | readiness
     phone: str | None = None,
+    ward_id: str | None = None,
+    area_id: str | None = None,
+    role: str | None = None,
+    community: str | None = None,
 ) -> dict[str, Any]:
     message = (message or "").strip()
     if not message:
         message = "Hello Alma, explain the current situation."
-    snap = _platform_snapshot()
     lang_use = _detect_lang(message, lang)
+    if phone and not community:
+        try:
+            from services import farmer_readiness as fr
+
+            got = fr.get_public_by_phone(phone)
+            if got.get("ok"):
+                pub = got.get("profile") or {}
+                community = str(pub.get("community") or "") or community
+                ward_id = ward_id or community
+                roles = pub.get("sectorRoles") or []
+                role = role or (roles[0] if roles else "farmer")
+        except Exception:
+            pass
+    snap = _platform_snapshot(
+        ward_id=ward_id,
+        area_id=area_id,
+        role=role,
+        community=community,
+        lang=lang_use,
+    )
+    lower_early = message.lower()
+    catalog_q = any(
+        w in lower_early
+        for w in (
+            "what should i do",
+            "where do i get help",
+            "where to get help",
+            "prepare this week",
+            "nini nifanye",
+            "msaada",
+            "kalro",
+            "ndma",
+            "how do i prepare",
+            "who can help",
+        )
+    )
+    seeded_only = any(
+        w in lower_early
+        for w in ("government", "ifmis", "serikali", "released", "budget", "paper vs")
+    ) and not catalog_q
+    if seeded_only and mode != "readiness":
+        answer = _rule_reply(message, snap, lang_use)
+        audio: dict[str, Any]
+        if include_audio:
+            audio = tts.synthesize(answer)
+        else:
+            audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
+        return {
+            "ok": True,
+            "agent": "Alma",
+            "lang": lang_use,
+            "mode": mode,
+            "message": message,
+            "reply": answer,
+            "source": "elma_seeded",
+            "snapshot": snap,
+            "audio_url": tts.desk_audio_url(audio),
+            "tts_provider": audio.get("provider") or "none",
+            "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
+            "tts_note": audio.get("note") or audio.get("error"),
+        }
+
+    if catalog_q or mode in ("readiness", "phone"):
+        if catalog_q or mode == "readiness":
+            answer = _rule_reply(
+                message if catalog_q else "what should I do this week as a farmer",
+                snap,
+                lang_use,
+            )
+            audio: dict[str, Any]
+            if include_audio:
+                audio = tts.synthesize(answer)
+            else:
+                audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
+            return {
+                "ok": True,
+                "agent": "Alma",
+                "lang": lang_use,
+                "mode": mode,
+                "message": message,
+                "reply": answer,
+                "source": "prep_help_catalog",
+                "snapshot": snap,
+                "audio_url": tts.desk_audio_url(audio),
+                "tts_provider": audio.get("provider") or "none",
+                "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
+                "tts_note": audio.get("note") or audio.get("error"),
+            }
 
     if mode == "readiness":
         from services import farmer_readiness as fr
@@ -196,7 +499,7 @@ def chat(
             answer = answer[:697].rstrip() + "."
         audio: dict[str, Any]
         if include_audio:
-            audio = elevenlabs_tts.synthesize(answer)
+            audio = tts.synthesize(answer)
         else:
             audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
         return {
@@ -215,7 +518,8 @@ def chat(
                 "sector": ctx.get("sector"),
                 "preparedness_state": ctx.get("preparedness_state"),
             },
-            "audio_url": elevenlabs_tts.desk_audio_url(audio),
+            "audio_url": tts.desk_audio_url(audio),
+            "tts_provider": audio.get("provider") or "none",
             "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
             "tts_note": audio.get("note") or audio.get("error"),
         }
@@ -233,6 +537,7 @@ def chat(
         "colleague who understands hydrology. "
         "You use live platform context (rain, dam estimate, tier, ETAs). "
         "Be honest: dam numbers are estimates, not Gibe III SCADA. "
+        "ELMA policy cards are seeded paper-vs-field. If a ward or budget is not in the snapshot, say unknown — never invent IFMIS or a live government feed. "
         "ALMA routes and escalates — humans respond to SOS. "
         f"Reply in {spoken_lang} only. "
         "Keep answers under 120 words, spoken prose (no bullet lists, no JSON)."
@@ -309,7 +614,7 @@ def chat(
 
     audio: dict[str, Any]
     if include_audio:
-        audio = elevenlabs_tts.synthesize(answer)
+        audio = tts.synthesize(answer)
     else:
         audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
 
@@ -322,7 +627,8 @@ def chat(
         "reply": answer,
         "source": source,
         "snapshot": snap,
-        "audio_url": elevenlabs_tts.desk_audio_url(audio),
+        "audio_url": tts.desk_audio_url(audio),
+        "tts_provider": audio.get("provider") or "none",
         "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
         "tts_note": audio.get("note") or audio.get("error"),
     }

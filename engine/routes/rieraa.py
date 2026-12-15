@@ -9,6 +9,17 @@ from services import rieraa_catalog, session_store
 router = APIRouter(tags=["rieraa"])
 
 
+class AskIn(BaseModel):
+    message: str = Field("", max_length=800)
+    lang: str | None = None
+    mode: str = "phone"
+    include_audio: bool = False
+    ward_id: str | None = None
+    area_id: str | None = None
+    role: str | None = None
+    phone: str | None = None
+
+
 class ShelterStatusIn(BaseModel):
     occupancy: int | None = Field(default=None, ge=0)
     status: str | None = None
@@ -20,6 +31,24 @@ class CitizenFlagIn(BaseModel):
     reason: str
     description: str = ""
     ward_id: str | None = None
+
+
+@router.post("/api/rieraa/ask")
+def rieraa_ask(body: AskIn):
+    from services import alma_agent
+
+    mode = body.mode if body.mode in ("desk", "explain", "phone", "readiness") else "phone"
+    return alma_agent.chat(
+        body.message,
+        lang=body.lang,
+        include_audio=body.include_audio,
+        mode=mode,
+        phone=body.phone,
+        ward_id=body.ward_id,
+        area_id=body.area_id,
+        role=body.role,
+        community=body.ward_id,
+    )
 
 
 @router.get("/api/rieraa/why-no-rains")
@@ -35,6 +64,7 @@ def why_no_rains():
         or downstream.get("risk_outlook")
         or "Stable"
     )
+    stamp = session_store.latest_rain_stamp()
     return {
         "ok": True,
         **rieraa_catalog.why_no_rains(
@@ -42,7 +72,29 @@ def why_no_rains():
             rain_24h_mm=float(rain.get("rain_24h_mm") or 0),
             rain_3d_mm=float(forecast.get("next3_day") or 0),
         ),
+        "stamp": {
+            "status": (stamp or {}).get("status") or "unconfirmed",
+            "note": (stamp or {}).get("note") or "",
+            "actor": (stamp or {}).get("actor"),
+            "at": (stamp or {}).get("created_at"),
+            "honesty": "Organizer stamp on the Open-Meteo outlook — not a new forecast model.",
+        }
+        if stamp
+        else {
+            "status": "unconfirmed",
+            "note": "",
+            "actor": None,
+            "at": None,
+            "honesty": "Open-Meteo outlook is live. No organizer has stamped it yet.",
+        },
     }
+
+
+class RainStampIn(BaseModel):
+    status: str = "confirmed"
+    ward_id: str | None = None
+    note: str = ""
+    actor: str = "demo_officer"
 
 
 @router.get("/api/shelters")
@@ -120,13 +172,85 @@ def aetheris_status(ward_id: str | None = None):
 
 
 @router.get("/api/accessibility/sign")
-def sign_layer(tier: str = "watch"):
+def sign_layer(tier: str = "watch", intent: str | None = None, q: str | None = None):
+    if intent:
+        return rieraa_catalog.sign_for_intent(intent)
+    if q:
+        return rieraa_catalog.sign_match(q)
     return rieraa_catalog.sign_for_tier(tier)
 
 
+@router.get("/api/accessibility/sign/catalog")
+def sign_catalog(phase: str | None = None):
+    return rieraa_catalog.sign_intents(phase=phase)
+
+
+class SignMatchIn(BaseModel):
+    query: str = Field("", max_length=800)
+
+
+@router.post("/api/accessibility/sign/match")
+def sign_match(body: SignMatchIn):
+    return rieraa_catalog.sign_match(body.query)
+
+
+class PrepTickIn(BaseModel):
+    session_id: str
+    item_id: str
+    completed: bool = True
+
+
 @router.get("/api/rieraa/prep")
-def prep(role: str | None = None):
-    return rieraa_catalog.prep_for_role(role)
+def prep(
+    role: str | None = None,
+    phase: str | None = "prep",
+    session_id: str | None = None,
+    phone: str | None = None,
+    ward_id: str | None = None,
+):
+    from services import farmer_readiness as fr
+
+    return fr.public_checklist(
+        role=role,
+        phase=phase,
+        session_id=session_id,
+        phone=phone,
+        ward=ward_id,
+    )
+
+
+@router.post("/api/rieraa/prep/tick")
+def prep_tick(body: PrepTickIn):
+    from services import farmer_readiness as fr
+
+    return fr.tick_public_item(body.session_id, body.item_id, body.completed)
+
+
+@router.post("/api/rieraa/rain-stamp")
+def rain_stamp(body: RainStampIn):
+    row = session_store.add_rain_stamp(
+        status=body.status,
+        ward_id=body.ward_id,
+        note=body.note,
+        actor=body.actor,
+    )
+    return {
+        "ok": True,
+        "stamp": row,
+        "honesty": "Organizer confirm/stamp on the live Open-Meteo outlook — not a new ML forecast.",
+        "data_quality": "organizer_stamp",
+    }
+
+
+@router.get("/api/rieraa/rain-stamp")
+def get_rain_stamp(ward_id: str | None = None):
+    row = session_store.latest_rain_stamp(ward_id)
+    return {
+        "ok": True,
+        "stamp": row,
+        "status": (row or {}).get("status") or "unconfirmed",
+        "honesty": "Unconfirmed until an organizer stamps the Open-Meteo picture.",
+    }
 
 
 @router.get("/api/rieraa/nearest-shelter")

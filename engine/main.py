@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routes import dashboard, farmer, rieraa, simulator, twilio_webhook, ussd, voice
+from routes import dashboard, farmer, rieraa, simulator, telegram, twilio_webhook, ussd, voice
 from services import session_store
 
 
@@ -56,6 +56,7 @@ app.include_router(simulator.router)
 app.include_router(dashboard.router)
 app.include_router(farmer.router)
 app.include_router(rieraa.router)
+app.include_router(telegram.router)
 app.include_router(twilio_webhook.router)
 
 _audio = Path(__file__).resolve().parent / "data" / "audio"

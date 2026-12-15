@@ -113,6 +113,48 @@
       "fieldStatus": "not_started",
       "deadline": "2027-03-01",
       "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-mathare-drain",
+      "ward": "Mathare",
+      "ward_id": "mathare",
+      "title": "Mathare river wall and drain",
+      "description": "Desilt the estate drain and repair the low wall before long rains.",
+      "budgetKes": 9600000,
+      "disbursedKes": 2400000,
+      "contractor": "Eastlands Civic Works",
+      "paperStatus": "in_progress",
+      "fieldStatus": "not_started",
+      "deadline": "2026-10-30",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-kibera-culvert",
+      "ward": "Kibera",
+      "ward_id": "kibera",
+      "title": "Ngong River culvert clear",
+      "description": "Clear the culvert under the lane so storm water has a path out of Kibera.",
+      "budgetKes": 5400000,
+      "disbursedKes": 5400000,
+      "contractor": "Lane Drain Co-op",
+      "paperStatus": "complete",
+      "fieldStatus": "partial",
+      "deadline": "2026-08-15",
+      "dataSource": "seeded_demo"
+    },
+    {
+      "id": "proj-eastlands-drain",
+      "ward": "Eastlands",
+      "ward_id": "eastlands",
+      "title": "Estate storm drain lids",
+      "description": "Replace stolen drain lids so silt does not refill the channel after every shower.",
+      "budgetKes": 3100000,
+      "disbursedKes": 0,
+      "contractor": "Unawarded (paper only)",
+      "paperStatus": "planned",
+      "fieldStatus": "not_started",
+      "deadline": "2027-01-15",
+      "dataSource": "seeded_demo"
     }
   ]
 }
