@@ -30,6 +30,14 @@ export function engineBaseUrl(): string {
   return (fromVite || fromProcess || "http://127.0.0.1:8787").replace(/\/$/, "");
 }
 
+/** Resolve engine audio paths so in-app playback hits 8797, not the Vite origin. */
+export function engineMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = engineBaseUrl();
+  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export type LiveRisk = {
   rain_mm: number;
   dam_discharge_m3s: number;

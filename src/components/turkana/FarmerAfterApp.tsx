@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { MessageSquare } from "lucide-react";
+import { Phone } from "lucide-react";
 import {
   completeAfterStep,
   fetchAfterPayload,
@@ -13,7 +13,9 @@ import {
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { FarmerAfterHome } from "@/components/turkana/FarmerAfterHome";
 import { FarmerAlmaChat } from "@/components/turkana/FarmerAlmaChat";
+import { FarmerInAppCall } from "@/components/turkana/FarmerInAppCall";
 import { FarmerPhoneShell, type FarmerTab } from "@/components/turkana/FarmerPhoneShell";
+import { FarmerStatusScreen } from "@/components/turkana/FarmerStatusScreen";
 import { FarmerTaskPanel } from "@/components/turkana/FarmerTaskPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,8 +31,7 @@ import { useAlmaVoice } from "@/hooks/use-alma-voice";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { FARMER_LANGS, LANG_STORAGE_KEY, farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { useRieraa } from "@/lib/rieraa";
-import { lightMeta, tierToLight } from "@/lib/status-light";
-import { communitiesInArea, type RiskTier } from "@/lib/turkana-data";
+import { communitiesInArea } from "@/lib/turkana-data";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
@@ -108,6 +109,46 @@ type FarmerProfile = {
     helpSource?: string;
     honesty?: string;
     dataQuality?: string;
+    rainSource?: string;
+    rain7dMm?: number;
+    rain24hMm?: number;
+  };
+  plot?: {
+    soilFeel?: string;
+    soilLine?: string;
+    rainLine?: string;
+    rainNext48Mm?: number;
+    nextMove?: string;
+    crops?: {
+      name: string;
+      line: string;
+      ok?: boolean;
+      stageLabel?: string;
+      nowLine?: string;
+      days?: string;
+      months?: { month: number; short: string; mark: string; now?: boolean }[];
+      stages?: { id: string; label: string; now?: boolean }[];
+    }[];
+    irrigation?: { action?: string; title?: string; line?: string; honesty?: string };
+    calendarHonesty?: string;
+    alsoPlant?: { name: string; line: string; ok?: boolean }[];
+    hoeHint?: string;
+    honesty?: string;
+    statusLine?: string;
+  };
+  elma?: {
+    honesty?: string;
+    not_ifmis?: boolean;
+    projects?: {
+      id: string;
+      title: string;
+      ward?: string;
+      paperLabel?: string;
+      fieldLabel?: string;
+      plotHelp?: string;
+      mismatch?: boolean;
+      unknown?: boolean;
+    }[];
   };
 };
 
@@ -115,16 +156,6 @@ const SESSION_KEY = "alma_farmer_phone";
 const FARMER_PLACES = communitiesInArea("nairobi");
 const CROP_OPTIONS = ["maize", "vegetables", "beans", "tomatoes", "kale"];
 const LIVESTOCK_OPTIONS = ["cattle", "goats", "sheep"];
-
-function asTier(value: string | undefined): RiskTier {
-  if (value === "compound" || value === "COMPOUND" || value === "severe") {
-    return "severe";
-  }
-  if (value === "safe" || value === "watch" || value === "warning") {
-    return value;
-  }
-  return "watch";
-}
 
 export function FarmerAfterApp() {
   const [phone, setPhone] = useState("");
@@ -142,22 +173,50 @@ export function FarmerAfterApp() {
   const [interestLogged, setInterestLogged] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [tab, setTab] = useState<FarmerTab>("after");
-  const [almaSeed, setAlmaSeed] = useState<string | undefined>();
-  const [lang, setLang] = useState<FarmerLang>("en");
+  const [lang, setLang] = useState<FarmerLang>(() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    return FARMER_LANGS.some((item) => item.id === saved) ? (saved as FarmerLang) : "en";
+  });
   const [chatSpeaking, setChatSpeaking] = useState(false);
+  const [callSpeaking, setCallSpeaking] = useState(false);
+  const [inCall, setInCall] = useState(false);
   const [afterPhase, setAfterPhase] = useState<AfterPayload | null>(null);
   const [afterBusyId, setAfterBusyId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState("");
   const alma = useAlmaVoice(profile?.phoneNumber, lang);
   const { signOn, setChannel } = useRieraa();
-
-  useEffect(() => {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (FARMER_LANGS.some((l) => l.id === saved)) setLang(saved as FarmerLang);
-  }, []);
 
   function changeLang(next: FarmerLang) {
     setLang(next);
     localStorage.setItem(LANG_STORAGE_KEY, next);
+  }
+
+  async function loadProfile(phoneNumber: string, nextLang: FarmerLang, mode: "restore" | "refresh") {
+    // Full-screen loading only on first session restore. Language switches refetch
+    // in place so chrome, Sign, and Alma stay mounted and re-render with nextLang.
+    if (mode === "restore") setRestoring(true);
+    setLoadError("");
+    try {
+      const res = await fetch(
+        `${engineBaseUrl()}/api/farmer/profile?phone=${encodeURIComponent(phoneNumber)}&lang=${encodeURIComponent(nextLang)}`,
+        { signal: AbortSignal.timeout(15000) },
+      );
+      const json = (await res.json()) as { ok?: boolean; profile?: FarmerProfile; error?: string };
+      if (json.ok && json.profile) {
+        setProfile(json.profile);
+        setLoadError("");
+      } else if (mode === "restore") {
+        localStorage.removeItem(SESSION_KEY);
+        setLoadError("");
+      } else {
+        setLoadError(json.error || "not_found");
+      }
+    } catch {
+      setLoadError("offline");
+    } finally {
+      setRestoring(false);
+    }
   }
 
   useEffect(() => {
@@ -187,23 +246,23 @@ export function FarmerAfterApp() {
   useEffect(() => {
     const saved = localStorage.getItem(SESSION_KEY);
     if (!saved) return;
-    setRestoring(true);
-    void (async () => {
-      try {
-        const res = await fetch(
-          `${engineBaseUrl()}/api/farmer/profile?phone=${encodeURIComponent(saved)}`,
-          { signal: AbortSignal.timeout(12000) },
-        );
-        const json = (await res.json()) as { ok?: boolean; profile?: FarmerProfile };
-        if (json.ok && json.profile) setProfile(json.profile);
-        else localStorage.removeItem(SESSION_KEY);
-      } catch {
-        /* stay on login */
-      } finally {
-        setRestoring(false);
-      }
-    })();
+    void loadProfile(saved, lang, "restore");
+    // First paint only — language changes use the refresh effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!profile?.phoneNumber) return;
+    void loadProfile(profile.phoneNumber, lang, "refresh");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  useEffect(() => {
+    if (tab !== "dial") {
+      setInCall(false);
+      setCallSpeaking(false);
+    }
+  }, [tab]);
 
   async function login() {
     setBusy(true);
@@ -212,7 +271,7 @@ export function FarmerAfterApp() {
       const res = await fetch(`${engineBaseUrl()}/api/farmer/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, pin }),
+        body: JSON.stringify({ phone, pin, lang }),
       });
       const json = (await res.json()) as {
         ok?: boolean;
@@ -236,6 +295,7 @@ export function FarmerAfterApp() {
       setProfile(json.profile);
       setTab("after");
       toast.success("Welcome back");
+      void loadProfile(json.profile.phoneNumber, lang, "refresh");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Engine offline — start npm run engine.");
     } finally {
@@ -257,6 +317,7 @@ export function FarmerAfterApp() {
           crop_types: crops,
           livestock_types: livestock,
           fishery_types: [],
+          lang,
         }),
       });
       const json = (await res.json()) as {
@@ -272,6 +333,7 @@ export function FarmerAfterApp() {
       setProfile(json.profile);
       setTab("after");
       toast.success("After is ready");
+      void loadProfile(json.profile.phoneNumber, lang, "refresh");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Engine offline — start npm run engine.");
     } finally {
@@ -290,6 +352,7 @@ export function FarmerAfterApp() {
           phone: profile.phoneNumber,
           item_id: item.id,
           completed,
+          lang,
         }),
       });
       const json = (await res.json()) as { ok?: boolean; profile?: FarmerProfile };
@@ -307,7 +370,7 @@ export function FarmerAfterApp() {
       const res = await fetch(`${engineBaseUrl()}/api/farmer/recovery-interest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: profile.phoneNumber }),
+        body: JSON.stringify({ phone: profile.phoneNumber, lang }),
       });
       const json = (await res.json()) as { ok?: boolean; error?: string; profile?: FarmerProfile };
       if (!json.ok) {
@@ -322,18 +385,44 @@ export function FarmerAfterApp() {
     }
   }
 
-  if (restoring) {
+  if (restoring && !profile) {
+    return (
+      <FarmerPhoneShell
+        tab={tab}
+        onTab={setTab}
+        title="My Readiness"
+        subtitle={farmerCopy(lang).loadingTitle}
+        showNav={Boolean(profile)}
+        lang={lang}
+        onLang={changeLang}
+      >
+        <FarmerStatusScreen kind="loading" lang={lang} />
+      </FarmerPhoneShell>
+    );
+  }
+
+  if (loadError) {
+    const saved = typeof window !== "undefined" ? localStorage.getItem(SESSION_KEY) : null;
+    const retryPhone = profile?.phoneNumber || saved;
     return (
       <FarmerPhoneShell
         tab="after"
         onTab={setTab}
         title="My Readiness"
-        subtitle="Signing you back in…"
+        subtitle={farmerCopy(lang).errorTitle}
         showNav={false}
         lang={lang}
         onLang={changeLang}
       >
-        <p className="text-sm text-muted-foreground">Loading readiness…</p>
+        <FarmerStatusScreen
+          kind="error"
+          lang={lang}
+          onRetry={
+            retryPhone
+              ? () => void loadProfile(retryPhone, lang, profile ? "refresh" : "restore")
+              : undefined
+          }
+        />
       </FarmerPhoneShell>
     );
   }
@@ -491,37 +580,36 @@ export function FarmerAfterApp() {
 
   const todo = profile.readinessChecklist.filter((i) => !i.completed);
   const done = profile.readinessChecklist.filter((i) => i.completed);
-  const flood = asTier(
-    profile.hazardLevel?.toLowerCase() || profile.region?.farmer_flood_risk || profile.region?.tier,
-  );
-  const light = tierToLight(flood);
-  const meta = lightMeta[light];
   const eligible = Boolean(profile.recoveryEligible) || Boolean(profile.region?.recovery_eligible);
   const smsTip = profile.smsTip || profile.channels?.sms || "";
-  const doneCount = profile.doneCount ?? profile.completedCount;
-  const hazard = profile.hazardLevel || profile.readiness?.hazardLevel || "WATCH";
   const prep = profile.preparednessState || profile.readiness?.preparednessState || "UNPREPARED";
 
   function openAlmaWithContext() {
-    const intro = profile?.climaticImpact?.intro || "What should I do after this event?";
-    const next = todo
-      .map((i) => i.task)
-      .slice(0, 3)
-      .join("; ");
-    setAlmaSeed(
-      `After-event in ${profile?.community}. ${intro} Next: ${next || "all done"}. Speak as Alma. Do not invent flood conditions.`,
-    );
-    setTab("alma");
+    setTab("dial");
+    setInCall(true);
   }
 
   return (
     <FarmerPhoneShell
       tab={tab}
       onTab={setTab}
-      title={tab === "after" ? "After the event" : tab === "do" ? "To do" : tab === "alma" ? "Alma" : "Dial"}
-      subtitle={`${profile.community} · ${prep} · ${doneCount}/${profile.totalCount}`}
+      title={
+        tab === "after"
+          ? farmerCopy(lang).yourPlot
+          : tab === "do"
+            ? farmerCopy(lang).todo
+            : tab === "alma"
+              ? farmerCopy(lang).alma
+              : farmerCopy(lang).dial
+      }
+      subtitle={
+        profile.plot?.soilFeel
+          ? `${profile.community} · soil ${profile.plot.soilFeel.replace("_", " ")}`
+          : `${profile.community} · ${prep}`
+      }
       lang={lang}
       onLang={changeLang}
+      showLangChips={tab !== "after"}
       signOn={signOn}
       onSign={(on) => setChannel(on ? "sign" : "text")}
       signRail={
@@ -529,36 +617,17 @@ export function FarmerAfterApp() {
           <SignLayer
             visible
             compact
+            lang={lang}
             phase={tab === "do" ? "prep" : "recover"}
             onStage={(stage) => setTab(stage === "prep" ? "do" : "after")}
           />
         ) : null
       }
-      speaking={alma.speaking || chatSpeaking}
-      action={
-        tab === "after" ? (
-          <Button
-            type="button"
-            className="h-12 w-full bg-act font-bold text-act-foreground hover:bg-act/90"
-            onClick={openAlmaWithContext}
-          >
-            <MessageSquare className="h-5 w-5" aria-hidden />
-            {farmerCopy(lang).talkAlma}
-          </Button>
-        ) : undefined
-      }
+      speaking={alma.speaking || chatSpeaking || callSpeaking}
     >
       {tab === "after" && (
-        <>
         <FarmerAfterHome
           lang={lang}
-          hazard={hazard}
-          bannerClass={
-            light === "red"
-              ? "border-risk-severe bg-risk-severe text-risk-severe-foreground"
-              : meta.panel
-          }
-          onRed={light === "red"}
           climate={profile.climate || { place: profile.community, summary: profile.region?.climate_summary }}
           gap={
             profile.gap || {
@@ -581,11 +650,23 @@ export function FarmerAfterApp() {
               })),
             ]
           }
+          plot={profile.plot}
           smsTip={smsTip}
           eligible={eligible}
           interestLogged={interestLogged}
           almaBusy={alma.busy}
           onSpeak={(topic) => void alma.speak(topic)}
+          onSpeakAlma={openAlmaWithContext}
+          onAskAlma={() => setTab("alma")}
+          onDidThis={() => setTab("do")}
+          onPlotTip={() => {
+            document.getElementById("farmer-plot-tip")?.scrollIntoView({ behavior: "smooth" });
+          }}
+          onSignOn={() => setChannel("sign")}
+          onLang={changeLang}
+          speaking={alma.speaking || chatSpeaking || callSpeaking}
+          todoCount={todo.length}
+          elma={profile.elma}
           onRecovery={() => void logRecoveryInterest()}
           afterPhase={afterPhase}
           afterBusyId={afterBusyId}
@@ -596,7 +677,6 @@ export function FarmerAfterApp() {
             setPin("");
           }}
         />
-        </>
       )}
 
       {tab === "do" && (
@@ -613,26 +693,46 @@ export function FarmerAfterApp() {
 
       {tab === "alma" && (
         <FarmerAlmaChat
-          seedPrompt={almaSeed}
+          key={`${profile.phoneNumber}-${lang}`}
           phone={profile.phoneNumber}
           lang={lang}
           onSpeaking={setChatSpeaking}
         />
       )}
 
-      {tab === "dial" && (
+      {tab === "dial" && inCall && (
+        <FarmerInAppCall
+          key={`${profile.phoneNumber}-${lang}`}
+          phone={profile.phoneNumber}
+          lang={lang}
+          onEnd={() => {
+            setInCall(false);
+            setCallSpeaking(false);
+          }}
+          onSpeaking={setCallSpeaking}
+        />
+      )}
+
+      {tab === "dial" && !inCall && (
         <div className="space-y-4">
           <p className="text-sm leading-relaxed">
-            Same tips on a feature phone — no internet. Alma still speaks on the helpline.
+            Talk to Alma in this app. Same tips on a feature phone if you have no internet.
+          </p>
+          <button
+            type="button"
+            onClick={() => setInCall(true)}
+            className="flex h-16 w-full items-center justify-center gap-3 rounded-xl bg-act font-bold text-act-foreground"
+          >
+            <Phone className="h-6 w-6" aria-hidden />
+            {farmerCopy(lang).callAlma}
+          </button>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {farmerCopy(lang).callHonesty}
           </p>
           <div className="rounded-2xl bg-dust px-4 py-5 text-center">
             <p className="text-sm font-bold text-primary">USSD</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{ussdDialCode}</p>
             <p className="mt-1 text-sm">then press 7 After</p>
-          </div>
-          <div className="rounded-2xl bg-dust px-4 py-4">
-            <p className="text-sm font-bold">Voice helpline</p>
-            <p className="mt-1 text-sm leading-relaxed">Call ALMA, then press 6. Alma reads the after brief in your language — ElevenLabs voice.</p>
           </div>
           {smsTip ? (
             <div className="rounded-2xl bg-dust px-4 py-4">

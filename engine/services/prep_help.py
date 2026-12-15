@@ -8,7 +8,7 @@ Honesty:
   - No yield or agronomy models.
   - No scrapers. No fabricated KALRO / NDMA / Kenya Met API.
   - Sources are seeded well-known public advisory types.
-  - data_quality is always "seeded" for help copy (Open-Meteo rain may be live elsewhere).
+  - Juja rain input prefers JHub Conduit; help-office copy stays seeded.
 """
 from __future__ import annotations
 
@@ -426,6 +426,38 @@ _CARDS: dict[tuple[str, str, str], dict[str, str]] = {
     },
 }
 
+# Kiswahili bodies for Juja farmer cards — chrome-only translation is not enough.
+_CARDS_SW: dict[tuple[str, str, str], dict[str, str]] = {
+    ("nairobi", "rains_not_here", "farmer"): {
+        "you_are": "Mvua iliyotarajiwa haijafika kwenye mashamba yako ya Juja. Mifereji bado inaweza kuwa na tope.",
+        "you_should": "Weka mahindi na mboga kwa zamu ya maji unayoijua. Safisha mifereji hata hivyo.",
+        "next": "Funika vitanda. Gawana zamu ya umwagiliaji. Fungua mfereji kabla ya dhoruba ijayo.",
+        "better": "Kilimo cha Kaunti ya Kiambu / ofisi ya ward ya Juja. Maelekezo ya KALRO — si mlisho hai.",
+        "help": "kiambu_agri",
+    },
+    ("nairobi", "rains_coming", "farmer"): {
+        "you_are": "Mvua inaweza kufika shambani Juja. Mafuriko hapa ni mvua na mifereji iliyoziba, si bwawa.",
+        "you_should": "Safisha mifereji ya shamba na barabara. Inua mbegu na mahindi yaliyovunwa kutoka upande wa maji.",
+        "next": "Fungua mfereji wa shamba. Inua magunia ya mahindi na mbegu za mboga kwenye rafu.",
+        "better": "Kilimo cha Kiambu / ofisi ya ward ya Juja. Maelekezo ya mifereji, si programu ya mavuno.",
+        "help": "kiambu_agri",
+    },
+    ("nairobi", "too_much_water", "farmer"): {
+        "you_are": "Maji mengi shambani Juja — mvua na mifereji iliyoziba. Hakuna bwawa katika picha hii.",
+        "you_should": "Acha vitanda vilivyofurika. Okoa mbegu na zana. Usipige hatua kwenye mitaro ya barabara.",
+        "next": "Chukua mbegu, zana, na mahindi yaliyovunwa upande wa juu wa shamba. Epuka maji yaliyotuama.",
+        "better": "Kilimo / maafa ya Kiambu baada ya maji kushuka. Hatuwezi kukadiria hasara ya shamba.",
+        "help": "kiambu_agri",
+    },
+    ("nairobi", "dry_spell", "farmer"): {
+        "you_are": "Kipindi kavu kwenye mashamba ya Juja. Mahindi na mboga bado zinahitaji mpango wa kumwagilia.",
+        "you_should": "Funika udongo, gawana zamu ya umwagiliaji, weka mbegu hadi mifereji irudi.",
+        "next": "Funika vitanda. Usipoteze mbegu kwenye vumbi. Uliza kilimo cha Kiambu.",
+        "better": "Maelekezo ya KALRO kupitia kilimo cha Kaunti ya Kiambu — si API hai.",
+        "help": "kiambu_agri",
+    },
+}
+
 _ROLE_FALLBACK = {
     "herder": "pastoralist",
     "livestock": "pastoralist",
@@ -502,6 +534,45 @@ def resolve_situation(
     return "rains_not_here" if kind == "non_occurrence" else "rains_coming"
 
 
+def _rain_line(
+    lang: str,
+    rain_7d_mm: float | None,
+    rain_24h_mm: float | None,
+    rain_source: str | None,
+) -> str:
+    if rain_7d_mm is None:
+        return ""
+    src = "JHub" if rain_source == "jhub_conduit" else "Open-Meteo"
+    if lang == "sw":
+        day = "" if rain_24h_mm is None else f", mm {rain_24h_mm:.1f} jana"
+        return f"{src} Juja: mm {rain_7d_mm:.1f} katika siku 7{day}."
+    day = "" if rain_24h_mm is None else f", {rain_24h_mm:.1f} mm yesterday"
+    return f"{src} Juja station: {rain_7d_mm:.1f} mm in 7 days{day}."
+
+
+def _rain_honesty(location_id: str, rain_source: str | None) -> str:
+    if location_id == "nairobi" and rain_source == "jhub_conduit":
+        return (
+            "Rain on this Juja card is JHub Conduit (JKUAT weather). "
+            + HELP_HONESTY
+        )
+    if location_id == "nairobi" and rain_source == "open_meteo_juja":
+        return (
+            "Rain on this Juja card is Open-Meteo at Juja. "
+            "JHub Conduit is not configured or did not answer. "
+            + HELP_HONESTY
+        )
+    return HELP_HONESTY
+
+
+def _live_climate_input(location_id: str, rain_source: str | None) -> str:
+    if location_id == "nairobi" and rain_source == "jhub_conduit":
+        return "JHub Conduit rain is live for Juja; this card translates it into farm actions."
+    if location_id == "nairobi" and rain_source == "open_meteo_juja":
+        return "Open-Meteo at Juja coords is live; JHub did not answer. Card is translation + prep."
+    return "Open-Meteo rain is live elsewhere; this card is translation + prep + help-finding."
+
+
 def _clip(text: str, limit: int) -> str:
     text = " ".join((text or "").split())
     if len(text) <= limit:
@@ -509,17 +580,18 @@ def _clip(text: str, limit: int) -> str:
     return text[: limit - 1].rstrip() + "."
 
 
-def _row(location_id: str, situation: str, role: str) -> dict[str, str]:
+def _row(location_id: str, situation: str, role: str, lang: str = "en") -> dict[str, str]:
     loc = location_id if location_id in LOCATIONS else "omo-turkana"
     sit = situation if situation in SITUATION_LABELS else "rains_coming"
     want = role
+    pack = _CARDS_SW if (lang or "en").startswith("sw") else _CARDS
     for candidate in (want, "farmer", "pastoralist", "trader"):
-        hit = _CARDS.get((loc, sit, candidate))
+        hit = pack.get((loc, sit, candidate)) or _CARDS.get((loc, sit, candidate))
         if hit:
             return hit
     # Last resort: other location same situation/role
     other = "nairobi" if loc == "omo-turkana" else "omo-turkana"
-    hit = _CARDS.get((other, sit, want))
+    hit = pack.get((other, sit, want)) or _CARDS.get((other, sit, want))
     if hit:
         return hit
     return {
@@ -562,6 +634,9 @@ def prep_help_card(
     compound_active: bool = False,
     tier: str | None = None,
     lang: str = "en",
+    rain_24h_mm: float | None = None,
+    rain_7d_mm: float | None = None,
+    rain_source: str | None = None,
 ) -> dict[str, Any]:
     """Single card every channel reads. Degrees/mm are never the headline."""
     loc = resolve_location(ward_id=ward_id, area_id=area_id, community=community)
@@ -575,15 +650,18 @@ def prep_help_card(
     role_key = resolve_role(role, location_id=loc)
     catalog_role = "farmer" if role_key in ("county", "verifier") else role_key
     phase_key = "recover" if (phase or "").lower() in ("post_risk", "after", "recover") else "prep"
-    row = _row(loc, sit, catalog_role)
+    lang_use = "sw" if (lang or "en").startswith("sw") else "en"
+    row = _row(loc, sit, catalog_role, lang=lang_use)
     help_id = _help_id_for(loc, ward_id, community, row.get("help") or "ward_extension")
     help_src = HELP_SOURCES[help_id]
-    lang_use = "sw" if (lang or "en").startswith("sw") else "en"
     sit_label = SITUATION_LABELS[sit][lang_use]
     place = (community or ward_id or loc_meta["label"]).replace("_", " ")
     place = str(place).title() if place else loc_meta["label"]
 
     you_are = f"{place}: {sit_label}. {row['you_are']}"
+    rain_line = _rain_line(lang_use, rain_7d_mm, rain_24h_mm, rain_source)
+    if rain_line:
+        you_are = f"{you_are} {rain_line}"
     you_should = row["you_should"]
     nxt = row["next"]
     better = row["better"]
@@ -650,12 +728,15 @@ def prep_help_card(
         "ussd_help_line": ussd_help,
         "voice_line": _clip(voice, 360),
         "alma_line": _clip(alma, 700),
-        "honesty": HELP_HONESTY,
-        "data_quality": "seeded",
-        "sources_cited": [help_src["name"], "KALRO", "NDMA", "Kenya Met", "ward extension"],
-        "not_live_api": True,
+        "honesty": _rain_honesty(loc, rain_source),
+        "data_quality": rain_source if rain_source in ("jhub_conduit", "open_meteo_juja") else "seeded",
+        "rain_source": rain_source,
+        "rain_7d_mm": rain_7d_mm,
+        "rain_24h_mm": rain_24h_mm,
+        "sources_cited": [help_src["name"], "KALRO", "NDMA", "Kenya Met", "ward extension", "JHub Conduit"],
+        "not_live_api": rain_source != "jhub_conduit",
         "not_yield_model": True,
-        "live_climate_input": "Open-Meteo rain is live elsewhere; this card is translation + prep + help-finding.",
+        "live_climate_input": _live_climate_input(loc, rain_source),
     }
 
 
@@ -668,39 +749,55 @@ def card_from_live(
     phase: str | None = None,
     lang: str = "en",
 ) -> dict[str, Any]:
-    """Attach live climate INPUT (Open-Meteo) then return the seeded translation card."""
+    """Attach live climate INPUT then return the translation card."""
     climate_state = "stable"
     outlook_kind = None
     compound = False
     tier = "watch"
+    rain_24h: float | None = None
+    rain_7d: float | None = None
+    rain_source: str | None = None
+    loc = resolve_location(ward_id=ward_id, area_id=area_id, community=community)
     try:
-        from services import ground_conditions as gc
         from services.forecast_outlook import classify_rain_arrival
-        from services.live_signals import get_live_signals
 
-        live = get_live_signals()
-        risk = live.get("risk") or {}
-        rain = live.get("rain") or {}
-        compound = bool(risk.get("compound_active"))
-        tier = str(risk.get("tier") or "watch")
-        loc = resolve_location(ward_id=ward_id, area_id=area_id, community=community)
-        region_id = "omo" if (_norm(ward_id) in ETHIOPIA_WARDS or _norm(community) in ETHIOPIA_WARDS) else "turkana"
         if loc == "nairobi":
-            region_id = "nairobi"
+            from services.jhub_conduit import juja_plot_weather
+
+            wx = juja_plot_weather()
             compound = False
-        snap = gc.snapshot_from_live()
-        st = (snap.get("regions") or {}).get(region_id) or {}
-        climate_state = str(st.get("climate_state") or "stable")
-        forecast = ((live.get("catchments") or {}).get("downstream") or {}).get("forecast_rainfall") or {}
-        outlook = str(
-            (live.get("risk_outlook") or {}).get("downstream_flood")
-            or "Stable"
-        )
-        outlook_kind = classify_rain_arrival(
-            outlook=outlook,
-            rain_24h_mm=float(rain.get("rain_24h_mm") or 0),
-            rain_3d_mm=float(forecast.get("next3_day") or 0),
-        )
+            rain_24h = float(wx.get("rain_24h_mm") or 0)
+            rain_7d = float(wx.get("rain_7d_mm") or 0)
+            rain_source = str(wx.get("source") or "") or None
+            climate_state = str(wx.get("climate_state") or "stable")
+            outlook_kind = str(wx.get("outlook_kind") or "watch_shift")
+            if wx.get("ok") and rain_7d >= 40:
+                tier = "warning"
+            elif climate_state == "dry_spell":
+                tier = "watch"
+        else:
+            from services import ground_conditions as gc
+            from services.live_signals import get_live_signals
+
+            live = get_live_signals()
+            risk = live.get("risk") or {}
+            rain = live.get("rain") or {}
+            compound = bool(risk.get("compound_active"))
+            tier = str(risk.get("tier") or "watch")
+            region_id = "omo" if (_norm(ward_id) in ETHIOPIA_WARDS or _norm(community) in ETHIOPIA_WARDS) else "turkana"
+            snap = gc.snapshot_from_live()
+            st = (snap.get("regions") or {}).get(region_id) or {}
+            climate_state = str(st.get("climate_state") or "stable")
+            forecast = ((live.get("catchments") or {}).get("downstream") or {}).get("forecast_rainfall") or {}
+            outlook = str(
+                (live.get("risk_outlook") or {}).get("downstream_flood")
+                or "Stable"
+            )
+            outlook_kind = classify_rain_arrival(
+                outlook=outlook,
+                rain_24h_mm=float(rain.get("rain_24h_mm") or 0),
+                rain_3d_mm=float(forecast.get("next3_day") or 0),
+            )
     except Exception:
         pass
     return prep_help_card(
@@ -714,4 +811,7 @@ def card_from_live(
         compound_active=compound,
         tier=tier,
         lang=lang,
+        rain_24h_mm=rain_24h,
+        rain_7d_mm=rain_7d,
+        rain_source=rain_source,
     )

@@ -12,6 +12,7 @@ router = APIRouter(tags=["farmer"])
 class FarmerRegisterIn(BaseModel):
     phone: str
     pin: str = Field(..., min_length=4, max_length=4)
+    lang: str = "en"
     community: str = "Juja"
     cropTypes: list[str] | None = None
     livestockTypes: list[str] | None = None
@@ -27,6 +28,7 @@ class FarmerRegisterIn(BaseModel):
 class FarmerLoginIn(BaseModel):
     phone: str
     pin: str = Field(..., min_length=4, max_length=4)
+    lang: str = "en"
 
 
 class FarmerCompleteIn(BaseModel):
@@ -34,15 +36,17 @@ class FarmerCompleteIn(BaseModel):
     itemId: str | None = None
     item_id: str | None = None
     completed: bool = True
+    lang: str = "en"
 
 
 class FarmerRecoveryIn(BaseModel):
     phone: str
+    lang: str = "en"
 
 
 @router.get("/api/farmer/profile")
-def farmer_profile(phone: str):
-    return farmer_readiness.get_public_by_phone(phone)
+def farmer_profile(phone: str, lang: str = "en"):
+    return farmer_readiness.get_public_by_phone(phone, lang=lang)
 
 
 @router.post("/api/farmer/register")
@@ -59,6 +63,7 @@ def farmer_register(body: FarmerRegisterIn):
         livestock,
         fishery,
         roles,
+        lang=body.lang or "en",
     )
     if isinstance(result, dict):
         result = {
@@ -73,7 +78,7 @@ def farmer_register(body: FarmerRegisterIn):
 
 @router.post("/api/farmer/login")
 def farmer_login(body: FarmerLoginIn):
-    return farmer_readiness.login_farmer(body.phone, body.pin)
+    return farmer_readiness.login_farmer(body.phone, body.pin, lang=body.lang or "en")
 
 
 @router.post("/api/farmer/complete")
@@ -81,7 +86,12 @@ def farmer_complete(body: FarmerCompleteIn):
     item_id = body.itemId or body.item_id
     if not item_id:
         return {"ok": False, "error": "item_id_required"}
-    return farmer_readiness.complete_item(body.phone, item_id, body.completed)
+    return farmer_readiness.complete_item(body.phone, item_id, body.completed, lang=body.lang or "en")
+
+
+@router.post("/api/farmer/recovery-interest")
+def farmer_recovery(body: FarmerRecoveryIn):
+    return farmer_readiness.log_recovery_interest(body.phone, lang=body.lang or "en")
 
 
 class FarmerAlmaSpeakIn(BaseModel):
@@ -95,7 +105,7 @@ class FarmerAlmaSpeakIn(BaseModel):
 
 @router.post("/api/farmer/alma-speak")
 def farmer_alma_speak(body: FarmerAlmaSpeakIn):
-    """Alma speaks After facts — Gemma/Featherless translate, ElevenLabs voice."""
+    """Alma speaks After facts — Gemma/Featherless translate, Msingi voice (ElevenLabs fallback)."""
     return farmer_readiness.alma_speak(
         body.phone,
         topic=body.topic or "home",

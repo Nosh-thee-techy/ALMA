@@ -1,10 +1,10 @@
 {
-  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth. The avatar is a posed photoreal concept signer — not neural ASL, not a live interpreter, and not a How2Sign video replay. Unknown wording is refused; we do not invent signs.",
+  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth. The avatar is an illustrated cartoon concept signer — not neural ASL, not a live interpreter, and not a How2Sign video replay. Unknown wording is refused; we do not invent signs.",
   "data_quality": "catalog_mapped_not_extracted",
   "not_certified_interpreter": true,
   "avatar": {
-    "kind": "photoreal_posed_stills",
-    "claim": "Posed photoreal concept signer driven by catalog pose keys. Not a live interpreter, not a How2Sign clip.",
+    "kind": "cartoon_posed_stills",
+    "claim": "Illustrated cartoon concept signer driven by catalog pose keys. Not a live interpreter, not a How2Sign clip.",
     "not_neural_asl": true
   },
   "citations": [

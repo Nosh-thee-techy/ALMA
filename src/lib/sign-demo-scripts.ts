@@ -1,177 +1,193 @@
 /**
- * Concept Sign scripts for the farmer phone.
+ * Farmer Sign scripts — WLASL isolated glosses as questions.
  *
- * Sentences are original Juja rain / drainage / crop lines. Gloss keys overlap
- * OpenASL, YouTube-ASL (Google), and ASL Citizen lexicons. How2Sign is cited
- * for continuous-gloss convention only — no dataset video is vendored or played.
- * Captions are the source of truth. Not a certified interpreter, not neural ASL.
+ * The avatar signs one word-level gloss. The farmer answers in words
+ * (type or speak). Captions are the source of truth.
+ *
+ * Word-level source: WLASL (Li, Rodriguez, Yu, Li, WACV 2020).
+ * We do not download or embed WLASL YouTube clips. Not How2Sign video.
+ * Gloss labels are ASL, not Kenyan Sign Language. Seeking a Kenyan Sign partner.
+ * Not a certified interpreter, not neural ASL.
  */
+import { farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
+
 export type SignDemoScript = {
   id: string;
   phase: string;
   title: string;
-  /** Short farmer caption — what they should actually read. */
+  /** Isolated WLASL-style gloss, shown as the signed question. */
+  gloss: string;
+  /** English question the farmer answers in words — caption source of truth. */
   phrase: string;
   pose: string[];
-  corpus: "openasl" | "youtube_asl" | "asl_citizen" | "how2sign";
+  corpus: "wlasl";
 };
 
-export const SIGN_SENTENCE_CORPORA = [
+export const SIGN_WORD_CORPORA = [
   {
-    id: "openasl",
-    title: "OpenASL (Shi et al., ACL 2022)",
-    url: "https://github.com/chevaliernoir/OpenASL",
-    role: "Continuous ASL–English sentence genre (weather, help, home). YouTube source videos not used.",
-  },
-  {
-    id: "youtube_asl",
-    title: "YouTube-ASL / Google ASL (Uthus, Tanzer, Georg, NeurIPS 2023)",
-    url: "https://arxiv.org/abs/2306.15162",
-    role: "Open-domain how-to caption pattern for short imperatives. Clips not used.",
-  },
-  {
-    id: "asl_citizen",
-    title: "ASL Citizen (Desai et al., NeurIPS 2023)",
-    url: "https://www.aslcitizen.com/",
-    role: "Isolated-sign gloss overlap: HELP, WATER, RAIN, HOME, GO, NEED, WAIT. Contributor video not used.",
-  },
-  {
-    id: "how2sign",
-    title: "How2Sign (Duarte et al., CVPR 2021)",
-    url: "https://how2sign.github.io/",
-    role: "Citation only — continuous gloss convention. Videos are not embedded.",
+    id: "wlasl",
+    title: "WLASL (Li, Rodriguez, Yu, Li, WACV 2020)",
+    url: "https://dxli94.github.io/WLASL/",
+    role: "Word-level isolated ASL glosses used as questions. YouTube source clips are not downloaded or embedded.",
   },
 ] as const;
 
+/** @deprecated Use SIGN_WORD_CORPORA — Sign is locked to WLASL word-level glosses, not continuous video. */
+export const SIGN_SENTENCE_CORPORA = SIGN_WORD_CORPORA;
+
 const AFTER: SignDemoScript[] = [
   {
-    id: "after.walk_plot",
+    id: "after.water",
     phase: "recover",
-    title: "Walk the plot",
-    phrase: "Walk the Juja plot slowly. Do not plant into standing water.",
-    pose: ["after", "field", "watch", "water", "no", "seed", "now"],
-    corpus: "openasl",
+    title: "Water",
+    gloss: "WATER?",
+    phrase: "Is water on the plot?",
+    pose: ["water"],
+    corpus: "wlasl",
   },
   {
-    id: "after.dry_maize",
+    id: "after.dry",
     phase: "recover",
-    title: "Dry what you can",
-    phrase: "Dry maize and sukuma that can be saved. Write down what the rain took.",
-    pose: ["dry", "field", "paper", "watch", "rain", "prove"],
-    corpus: "youtube_asl",
-  },
-  {
-    id: "after.replant",
-    phase: "recover",
-    title: "Replant if the soil can take a hoe",
-    phrase: "If the soil can take a hoe, replant a quick maize this week.",
-    pose: ["watch", "field", "dry", "seed", "prepare", "now", "go"],
-    corpus: "how2sign",
-  },
-  {
-    id: "after.drain",
-    phase: "recover",
-    title: "Clear the drain again",
-    phrase: "Clear the drain beside the plot so the next rain does not sit.",
-    pose: ["water", "move", "field", "prepare", "rain", "watch"],
-    corpus: "youtube_asl",
+    title: "Dry",
+    gloss: "DRY?",
+    phrase: "Is it dry enough to plant?",
+    pose: ["dry"],
+    corpus: "wlasl",
   },
   {
     id: "after.help",
     phase: "recover",
-    title: "Tell the agri desk",
-    phrase: "Tell Kiambu agriculture what you lost. This app does not pay you.",
-    pose: ["where", "help", "paper", "no", "pay", "watch", "dial"],
-    corpus: "asl_citizen",
+    title: "Help",
+    gloss: "WHERE HELP?",
+    phrase: "Did you get help?",
+    pose: ["where", "help"],
+    corpus: "wlasl",
+  },
+  {
+    id: "after.after",
+    phase: "recover",
+    title: "After",
+    gloss: "AFTER?",
+    phrase: "After the water — are you OK?",
+    pose: ["after"],
+    corpus: "wlasl",
   },
 ];
 
 const DURING: SignDemoScript[] = [
   {
-    id: "during.drain",
+    id: "during.water",
     phase: "alert",
-    title: "Drain is filling",
-    phrase: "Rain is filling the Juja drain now. Move bags to the dry side of the plot.",
-    pose: ["rain", "water", "rise", "now", "move", "dry", "field", "go"],
-    corpus: "openasl",
+    title: "Water",
+    gloss: "WATER?",
+    phrase: "Is water on the plot?",
+    pose: ["water"],
+    corpus: "wlasl",
   },
   {
-    id: "during.hall",
+    id: "during.rain",
     phase: "alert",
-    title: "Go to the named hall",
-    phrase: "Go to the named hall on this alert. Do not wait for water at the door.",
-    pose: ["go", "hall", "shelter", "no", "wait", "water", "watch", "now"],
-    corpus: "youtube_asl",
+    title: "Rain",
+    gloss: "RAIN?",
+    phrase: "Is it raining now?",
+    pose: ["rain"],
+    corpus: "wlasl",
   },
   {
-    id: "during.no_cross",
+    id: "during.flood",
     phase: "alert",
-    title: "Do not cross",
-    phrase: "Do not cross a flooded drain on foot. Stay with people you know.",
-    pose: ["no", "cross", "water", "flood", "stay", "help", "safe"],
-    corpus: "asl_citizen",
+    title: "Flood",
+    gloss: "FLOOD?",
+    phrase: "Is there flood water where you walk?",
+    pose: ["flood"],
+    corpus: "wlasl",
+  },
+  {
+    id: "during.go",
+    phase: "alert",
+    title: "Go",
+    gloss: "GO HOUSE?",
+    phrase: "Can you go to a house?",
+    pose: ["go", "home"],
+    corpus: "wlasl",
   },
 ];
 
 const SOS: SignDemoScript[] = [
   {
-    id: "sos.need",
+    id: "sos.hurt",
     phase: "sos",
-    title: "I need help now",
-    phrase: "I need help now. Send SOS. Stay if moving is worse than waiting.",
-    pose: ["need", "help", "now", "dial", "stay", "wait", "safe"],
-    corpus: "asl_citizen",
+    title: "Hurt",
+    gloss: "HURT?",
+    phrase: "Are you hurt?",
+    pose: ["hurt"],
+    corpus: "wlasl",
+  },
+  {
+    id: "sos.help",
+    phase: "sos",
+    title: "Help",
+    gloss: "HELP?",
+    phrase: "Do you need help now?",
+    pose: ["help"],
+    corpus: "wlasl",
   },
   {
     id: "sos.water",
     phase: "sos",
-    title: "Water in the drain",
-    phrase: "Water is in the drain. Do not cross. Responders get this pin.",
-    pose: ["water", "flood", "no", "cross", "watch", "dial", "help"],
-    corpus: "openasl",
+    title: "Water",
+    gloss: "WATER?",
+    phrase: "Is water on the plot?",
+    pose: ["water"],
+    corpus: "wlasl",
   },
   {
-    id: "sos.hold",
+    id: "sos.stay",
     phase: "sos",
-    title: "Hold on",
-    phrase: "Hold on until someone answers. Do not invent a second number.",
-    pose: ["wait", "help", "stay", "safe", "no", "dial", "watch"],
-    corpus: "youtube_asl",
+    title: "Stay",
+    gloss: "STAY?",
+    phrase: "Can you stay where you are?",
+    pose: ["stay"],
+    corpus: "wlasl",
   },
 ];
 
 const BEFORE: SignDemoScript[] = [
   {
-    id: "before.drain",
+    id: "before.water",
     phase: "prep",
-    title: "Clear the drain",
-    phrase: "This week on the Juja plot: clear the drain while the ground is easy to dig.",
-    pose: ["prepare", "now", "field", "dry", "water", "watch", "go"],
-    corpus: "how2sign",
+    title: "Water",
+    gloss: "WATER?",
+    phrase: "Did you open the drain?",
+    pose: ["water"],
+    corpus: "wlasl",
   },
   {
-    id: "before.seed",
+    id: "before.high",
     phase: "prep",
-    title: "Bag seed and tools",
-    phrase: "Keep seed and tools bagged and high — not on the wet side of the plot.",
-    pose: ["seed", "prepare", "high", "no", "water", "field", "now"],
-    corpus: "youtube_asl",
+    title: "High",
+    gloss: "HIGH?",
+    phrase: "Are seed and tools high?",
+    pose: ["high"],
+    corpus: "wlasl",
   },
   {
     id: "before.paper",
     phase: "prep",
-    title: "Save the USSD on paper",
-    phrase: "Write the USSD code on paper, not only in the phone.",
-    pose: ["paper", "dial", "prepare", "watch", "now", "home"],
-    corpus: "openasl",
+    title: "Paper",
+    gloss: "PAPER?",
+    phrase: "Do you have the number on paper?",
+    pose: ["paper"],
+    corpus: "wlasl",
   },
   {
-    id: "before.path",
+    id: "before.home",
     phase: "prep",
-    title: "Name the dry path",
-    phrase: "Name the dry path you will take if rain comes at night.",
-    pose: ["where", "home", "rain", "watch", "go", "safe", "prepare"],
-    corpus: "asl_citizen",
+    title: "Home",
+    gloss: "HOME?",
+    phrase: "Can you get home if rain comes?",
+    pose: ["home"],
+    corpus: "wlasl",
   },
 ];
 
@@ -189,16 +205,42 @@ export function demoScriptsFor(phase: string): SignDemoScript[] {
   return BY_PHASE[phase] || AFTER;
 }
 
-/** Next script in order so a farmer can walk Before, then After, then SOS. */
+/** Next question in the WLASL gloss list for this stage. */
 export function nextDemoScript(phase: string, currentId?: string): SignDemoScript {
   const pool = demoScriptsFor(phase);
   const i = pool.findIndex((s) => s.id === currentId);
   return pool[(i + 1) % pool.length]!;
 }
 
-export function stageLabel(phase: string): "Before" | "After" | "SOS" | "Alert" {
-  if (phase === "prep") return "Before";
-  if (phase === "recover" || phase === "help" || phase === "policy") return "After";
-  if (phase === "sos") return "SOS";
-  return "Alert";
+export function stageLabel(phase: string, lang: FarmerLang = "en"): string {
+  const copy = farmerCopy(lang);
+  if (phase === "prep") return copy.signBefore;
+  if (phase === "recover" || phase === "help" || phase === "policy") return copy.signAfter;
+  if (phase === "sos") return copy.signSos;
+  return copy.signAlert;
 }
+
+/** Spoken/written caption for a gloss. Gloss stays ASL; this follows farmer lang. */
+export function scriptPhrase(script: SignDemoScript, lang: FarmerLang): string {
+  if (lang === "en") return script.phrase;
+  return PHRASES[script.id]?.[lang] || script.phrase;
+}
+
+const PHRASES: Record<string, Partial<Record<FarmerLang, string>>> = {
+  "after.water": { sw: "Je, maji yako kwenye shamba?" },
+  "after.dry": { sw: "Je, umekauka kiasi cha kupanda?" },
+  "after.help": { sw: "Je, umepata msaada?" },
+  "after.after": { sw: "Baada ya maji — uko sawa?" },
+  "during.water": { sw: "Je, maji yako kwenye shamba?" },
+  "during.rain": { sw: "Je, inanyesha sasa?" },
+  "during.flood": { sw: "Je, kuna maji ya mafuriko unapotembea?" },
+  "during.go": { sw: "Je, unaweza kwenda nyumbani?" },
+  "sos.hurt": { sw: "Je, umeumia?" },
+  "sos.help": { sw: "Je, unahitaji msaada sasa?" },
+  "sos.water": { sw: "Je, maji yako kwenye shamba?" },
+  "sos.stay": { sw: "Je, unaweza kukaa hapa?" },
+  "before.water": { sw: "Je, umefungua mfereji?" },
+  "before.high": { sw: "Je, mbegu na vifaa viko juu?" },
+  "before.paper": { sw: "Je, una namba kwenye karatasi?" },
+  "before.home": { sw: "Je, unaweza kufika nyumbani mvua ikija?" },
+};

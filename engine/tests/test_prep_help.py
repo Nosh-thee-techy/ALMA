@@ -111,7 +111,7 @@ class PrepHelpCatalogTests(unittest.TestCase):
 
     def test_telegram_uses_same_handler(self):
         self.assertEqual(_mode_for("Where do I get help?"), "readiness")
-        got = handle_inbound("What should I do this week?", chat_id="sim-test", send=False)
+        got = handle_inbound("Where do I get help?", chat_id="sim-test", send=False)
         self.assertTrue(got.get("ok"))
         self.assertTrue(got.get("reply"))
         self.assertEqual((got.get("alma") or {}).get("source"), "prep_help_catalog")

@@ -231,19 +231,6 @@ def generate_checklist(
             sector="agriculture",
             legacy_ids=[f"agri:{climate_state}:{tier}"],
         )
-        for crop in (crop_types or [])[:2]:
-            cid = f"crop:{crop}:{phase_tag}:{climate_state}"
-            _append_item(
-                items,
-                by_id,
-                item_id=cid,
-                task=_sms_clip(f"{crop.capitalize()}: {agri}"),
-                climate_state=climate_state,
-                phase=phase,
-                sector="agriculture",
-                legacy_ids=[f"crop:{crop}:{climate_state}"],
-            )
-
     if livestock_types or "herder" in roles:
         live = _sms_clip(
             _phase_line(
@@ -467,6 +454,7 @@ def register_farmer(
     livestock_types: list[str] | None = None,
     fishery_types: list[str] | None = None,
     sector_roles: list[str] | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     phone_n = _normalize_phone(phone)
     pin = (pin or "").strip()
@@ -520,7 +508,7 @@ def register_farmer(
         "updatedAt": time.time(),
     }
     session_store.upsert_farmer(profile)
-    return {"ok": True, "profile": public_profile(profile)}
+    return {"ok": True, "profile": public_profile(profile, lang=lang)}
 
 
 _OMO_DEFAULT_PLACES = {
@@ -579,7 +567,7 @@ def ensure_juja_demo_farmers() -> None:
         session_store.upsert_farmer(existing)
 
 
-def login_farmer(phone: str, pin: str) -> dict[str, Any]:
+def login_farmer(phone: str, pin: str, lang: str = "en") -> dict[str, Any]:
     ensure_juja_demo_farmers()
     phone_n = _normalize_phone(phone)
     row = rehome_farmer_to_juja(session_store.get_farmer(phone_n))
@@ -588,7 +576,7 @@ def login_farmer(phone: str, pin: str) -> dict[str, Any]:
     if not verify_pin(pin, row["pinHash"], row["pinSalt"]):
         return {"ok": False, "error": "bad_pin"}
     refreshed = refresh_checklist(row)
-    return {"ok": True, "profile": public_profile(refreshed)}
+    return {"ok": True, "profile": public_profile(refreshed, lang=lang)}
 
 
 def refresh_checklist(profile: dict[str, Any]) -> dict[str, Any]:
@@ -692,7 +680,7 @@ def eligibility_for_profile(profile: dict[str, Any], region: dict[str, Any] | No
     return audit
 
 
-def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
+def public_profile(profile: dict[str, Any], lang: str = "en") -> dict[str, Any]:
     checklist = []
     for item in list(profile.get("readinessChecklist") or []):
         if item.get("how") and item.get("afterEffect"):
@@ -733,7 +721,7 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
         community = str(profile.get("community") or "Juja")
         region_id = _region_id_for(community)
         sector = _channel_sector(profile)
-        sms_tip = phase_alert(sector=sector, region_id=region_id, lang="en")
+        sms_tip = phase_alert(sector=sector, region_id=region_id, lang="sw" if (lang or "en").startswith("sw") else "en")
     except Exception:
         sms_tip = ""
 
@@ -810,6 +798,7 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
         ward_id=community,
         role=(roles_out or ["farmer"])[0],
         phase=str((farmer_region or {}).get("event_phase") or "pre_risk"),
+        lang=lang,
     )
     next_tips = list((impact or {}).get("howToGetBetter") or [])
     if help_card.get("how_to_get_better"):
@@ -853,6 +842,24 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
     climate["helpSource"] = gap.get("helpSource")
     climate["honesty"] = help_card.get("honesty")
     climate["dataQuality"] = help_card.get("data_quality") or "seeded"
+    climate["rainSource"] = help_card.get("rain_source")
+    climate["rain7dMm"] = help_card.get("rain_7d_mm")
+    climate["rain24hMm"] = help_card.get("rain_24h_mm")
+    plot = {}
+    try:
+        from services.plot_advice import advise as plot_advise
+
+        plot = plot_advise(
+            crops=list(profile.get("cropTypes") or []),
+            lang=lang or "en",
+            community=community,
+        )
+        if plot.get("nextMove"):
+            next_tips = [str(plot["nextMove"]), *[t for t in next_tips if t != plot["nextMove"]]]
+            gap["howToGetBetter"] = next_tips[:4]
+            gap["youShouldBe"] = plot["nextMove"]
+    except Exception:
+        plot = {}
 
     out = {
         "phoneNumber": profile.get("phoneNumber"),
@@ -890,11 +897,30 @@ def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
         "prepHelp": help_card,
         "whereToGetHelp": gap.get("whereToGetHelp"),
         "helpHonesty": help_card.get("honesty"),
+        "plot": plot,
+        "elma": _farmer_elma_card(community, list(profile.get("cropTypes") or []), lang),
     }
     return out
 
 
-def log_recovery_interest(phone: str) -> dict[str, Any]:
+def _farmer_elma_card(community: str, crops: list[str], lang: str) -> dict[str, Any]:
+    """Juja/Kiambu paper-vs-field only. Never attach Omo dam rows to the farmer phone."""
+    try:
+        from services.farmer_elma import for_farmer_plot
+
+        return for_farmer_plot(community=community, crops=crops, lang=lang or "en")
+    except Exception:
+        return {
+            "ok": True,
+            "seeded": True,
+            "not_ifmis": True,
+            "unknownStaysUnknown": True,
+            "honesty": "ELMA catalog unavailable. Do not invent government spend or IFMIS.",
+            "projects": [],
+        }
+
+
+def log_recovery_interest(phone: str, lang: str = "en") -> dict[str, Any]:
     """
     Parametric eligibility FLAG only — not a payment or credit score.
     Requires verified presence + region trigger hours + pre-event readiness log.
@@ -912,7 +938,7 @@ def log_recovery_interest(phone: str) -> dict[str, Any]:
             "error": "not_eligible",
             "recoveryEligible": False,
             "recoveryEligibility": audit,
-            "profile": public_profile(refreshed),
+            "profile": public_profile(refreshed, lang=lang),
             "note": recovery_elig.sms_eligibility_line(audit),
         }
     community = str(refreshed.get("community") or "Juja")
@@ -928,7 +954,7 @@ def log_recovery_interest(phone: str) -> dict[str, Any]:
         "logged": True,
         "recoveryEligible": True,
         "recoveryEligibility": audit,
-        "profile": public_profile(refreshed),
+        "profile": public_profile(refreshed, lang=lang),
         "note": (
             "Eligibility FLAG for county/NGO dispatch only. "
             "Not a payment, voucher, or credit score."
@@ -936,7 +962,7 @@ def log_recovery_interest(phone: str) -> dict[str, Any]:
     }
 
 
-def complete_item(phone: str, item_id: str, completed: bool = True) -> dict[str, Any]:
+def complete_item(phone: str, item_id: str, completed: bool = True, lang: str = "en") -> dict[str, Any]:
     phone_n = _normalize_phone(phone)
     row = session_store.get_farmer(phone_n)
     if not row:
@@ -957,7 +983,7 @@ def complete_item(phone: str, item_id: str, completed: bool = True) -> dict[str,
     if completed:
         session_store.record_ground_check_response(phone_n, "web")
     refreshed = refresh_checklist(row)
-    return {"ok": True, "profile": public_profile(refreshed)}
+    return {"ok": True, "profile": public_profile(refreshed, lang=lang)}
 
 
 def readiness_rollup() -> dict[str, Any]:
@@ -1007,14 +1033,14 @@ def ussd_register_sector(phone: str, sector_code: str, community: str = "Juja") 
     return {"ok": False, "need_crop": True, "sector": "farmer"}
 
 
-def get_public_by_phone(phone: str) -> dict[str, Any]:
+def get_public_by_phone(phone: str, lang: str = "en") -> dict[str, Any]:
     ensure_juja_demo_farmers()
     phone_n = _normalize_phone(phone)
     row = rehome_farmer_to_juja(session_store.get_farmer(phone_n))
     if not row:
         return {"ok": False, "error": "not_found"}
     refreshed = refresh_checklist(row)
-    return {"ok": True, "profile": public_profile(refreshed)}
+    return {"ok": True, "profile": public_profile(refreshed, lang=lang)}
 
 
 def top_unfinished(profile: dict[str, Any]) -> dict[str, Any] | None:
@@ -1144,19 +1170,53 @@ def voice_readiness_script(
     return str(card.get("voice_line") or "Hello, I'm Alma. Ask your ward desk for help.")
 
 
-def _facts_speech(pub: dict[str, Any], topic: str, task_id: str | None = None) -> str:
-    """English fact script Alma may translate — never invents hazard."""
+def _facts_speech(pub: dict[str, Any], topic: str, task_id: str | None = None, lang: str = "en") -> str:
+    """Fact script Alma speaks. Plot/climate lines already follow lang. Never invents hazard."""
     climate = pub.get("climate") or {}
     gap = pub.get("gap") or {}
     assets = list(pub.get("assets") or [])
+    plot = pub.get("plot") or {}
     place = climate.get("place") or pub.get("community") or "your ward"
     hazard = pub.get("hazardLevel") or climate.get("hazard") or "WATCH"
+    sw = (lang or "").startswith("sw")
     if topic == "assets":
+        if plot.get("crops"):
+            bits = [c.get("line") for c in plot.get("crops") or [] if c.get("line")]
+            also = [c.get("name") for c in plot.get("alsoPlant") or [] if c.get("ok")]
+            skip = next((c.get("line") for c in (plot.get("alsoPlant") or []) if not c.get("ok")), "")
+            return (
+                f"In {place}. Your crops: {' '.join(bits[:3])} "
+                f"What else can grow here: {', '.join(also)}. {skip}"
+            )
         if not assets:
             return f"In {place}, no crops, animals, or gear are registered yet. Hazard is {hazard}."
         bits = [a.get("howTheyAre") for a in assets if a.get("howTheyAre")]
         return f"In {place}. Hazard {hazard}. " + " ".join(bits[:4])
-    if topic == "climate":
+    if topic in ("calendar", "lifecycle"):
+        lives = plot.get("lifecycle") or plot.get("crops") or []
+        bits = []
+        for c in lives[:3]:
+            bits.append(
+                f"{c.get('name')}: {c.get('stageLabel') or ''} — {c.get('nowLine') or c.get('days') or ''}"
+            )
+        extra = " ".join(bits) or "Register your crops so Alma can name the season."
+        return f"{extra} {plot.get('calendarHonesty') or ''}"
+    if topic == "irrigate":
+        irr = plot.get("irrigation") or {}
+        return f"{irr.get('title') or ''} {irr.get('line') or ''} {irr.get('honesty') or ''}".strip() or (
+            "No irrigation turn yet. Soil and rain did not answer."
+        )
+    if topic in ("climate", "soil", "rain"):
+        if plot.get("nextMove"):
+            if sw:
+                return (
+                    f"Uko {place}. {plot.get('soilLine') or ''} {plot.get('rainLine') or ''} "
+                    f"Fanya hivi: {plot.get('nextMove')} {plot.get('hoeHint') or ''} {plot.get('honesty') or ''}"
+                )
+            return (
+                f"You are in {place}. {plot.get('soilLine') or ''} {plot.get('rainLine') or ''} "
+                f"Do this: {plot.get('nextMove')} {plot.get('hoeHint') or ''} {plot.get('honesty') or ''}"
+            )
         return (
             f"You are in {place}. {climate.get('situationLabel') or climate.get('prediction') or ''} "
             f"{climate.get('summary') or ''} "
@@ -1187,12 +1247,22 @@ def _facts_speech(pub: dict[str, Any], topic: str, task_id: str | None = None) -
             f"{item.get('task')} How: {item.get('how') or 'Do this in daylight.'} "
             f"When it is done: {item.get('afterEffect') or 'The next action unlocks.'}"
         )
-    # home — full orientation
+    # home — one next move, not a hazard lecture (plot lines already follow lang)
+    if plot.get("nextMove"):
+        if sw:
+            return (
+                f"Habari, mimi ni Alma. {place}. {plot.get('nextMove')} "
+                f"{plot.get('soilLine') or ''} {plot.get('hoeHint') or ''}"
+            )
+        return (
+            f"Hello, I'm Alma. {place}. {plot.get('nextMove')} "
+            f"{plot.get('soilLine') or ''} {plot.get('hoeHint') or ''}"
+        )
     asset_line = assets[0].get("howTheyAre") if assets else "Register your crops or animals."
     tips = "; ".join((gap.get("howToGetBetter") or [])[:2])
     return (
-        f"Hello, I'm Alma. You are in {place}. Hazard {hazard}. {asset_line} "
-        f"You are {gap.get('youAre')}. You should be READY. {tips}"
+        f"Hello, I'm Alma. You are in {place}. {asset_line} "
+        f"You are {gap.get('youAre')}. Next: {tips}"
     )
 
 
@@ -1211,11 +1281,11 @@ def alma_speak(
     from services import readiness_guardrail as rg
     from services import tts
 
-    got = get_public_by_phone(phone)
+    got = get_public_by_phone(phone, lang=lang)
     if not got.get("ok"):
         return {**got, "reply": "I could not find your After profile. Register on USSD option 7."}
     pub = got["profile"]
-    facts = _facts_speech(pub, topic, task_id)
+    facts = _facts_speech(pub, topic, task_id, lang=lang)
     lang_use = lang if lang in readiness_coach.LANG_NAMES else "en"
     ctx = rg.structured_context(
         hazard_level=str(pub.get("hazardLevel") or "WATCH"),
@@ -1235,17 +1305,17 @@ def alma_speak(
         "Do not add flood conditions. Do not change hazard. "
         f"Facts: {facts}"
     )
-    if lang_use == "en":
+    if lang_use in ("en", "sw"):
+        # public_profile already localized plot/climate lines for EN and SW.
         bounded = {
             "text": facts,
-            "source": "script_en",
+            "source": f"script_{lang_use}",
             "confidence": 1.0,
             "fallback_reason": None,
         }
     else:
         bounded = rg.bounded_advice(question, ctx, llm_fn=rg._try_gemma_translate)
-        # If fallback is English expert script, prefer the fact script in SW templates
-        if bounded.get("source", "").startswith("script") and lang_use == "sw":
+        if bounded.get("source", "").startswith("script"):
             bounded = {**bounded, "text": facts}
     reply = str(bounded.get("text") or facts).strip()
     audio: dict[str, Any] = {"ok": False, "mode": "text_only"}
@@ -1261,6 +1331,7 @@ def alma_speak(
         "audio_url": tts.desk_audio_url(audio),
         "tts_mode": audio.get("mode") or "demo",
         "tts_provider": audio.get("provider") or "none",
+        "tts_note": audio.get("note") or audio.get("error"),
         "facts": facts,
         "voice": audio.get("provider") or "none",
     }

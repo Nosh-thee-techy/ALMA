@@ -237,6 +237,75 @@
   background: oklch(0.2 0.02 55);
 }
 
+/* Farmer phone — Kali-style night handset. Desk tokens stay on the operator laptop. */
+.farmer-kali {
+  color-scheme: dark;
+  --background: #0b0b0c;
+  --foreground: #f4f4f5;
+  --ink: #f4f4f5;
+  --dust: #1c1c1e;
+  --card: #161618;
+  --card-foreground: #f4f4f5;
+  --popover: #1c1c1e;
+  --popover-foreground: #f4f4f5;
+  --primary: #ffb38a;
+  --primary-foreground: #1a0c06;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1c1e;
+  --muted-foreground: #c4c4c8;
+  --accent: #1c1c1e;
+  --accent-foreground: #f4f4f5;
+  --border: rgb(255 255 255 / 14%);
+  --input: rgb(255 255 255 / 18%);
+  --ring: #ff7a3d;
+  --act: #c2410c;
+  --act-foreground: #fff7ed;
+  --destructive: #f87171;
+  --destructive-foreground: #1a0c06;
+}
+
+.farmer-kali ::selection {
+  background: rgb(194 65 12 / 45%);
+  color: #fff7ed;
+}
+
+.farmer-kali :focus-visible {
+  outline: 2px solid #ff7a3d;
+  outline-offset: 2px;
+}
+
+.farmer-speak-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #9a3412 0%, #c2410c 48%, #ea580c 100%);
+  color: #fff7ed;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgb(154 52 18 / 42%);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.farmer-speak-cta:hover {
+  box-shadow: 0 14px 36px rgb(154 52 18 / 52%);
+}
+
+.farmer-speak-cta:active {
+  transform: scale(0.98);
+}
+
+.farmer-speak-cta:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
 /* Filled risk pills: light foreground tokens wash out on bright fills */
 .dark .bg-risk-safe.text-risk-safe-foreground {
   color: oklch(0.12 0.03 150);

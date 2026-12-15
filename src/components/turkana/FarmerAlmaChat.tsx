@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { engineBaseUrl } from "@/lib/alma-engine";
+import { engineBaseUrl, engineMediaUrl } from "@/lib/alma-engine";
 import { farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { cn } from "@/lib/utils";
 
@@ -17,12 +17,10 @@ const STT_LANG: Record<FarmerLang, string> = {
 };
 
 export function FarmerAlmaChat({
-  seedPrompt,
   phone,
   lang,
   onSpeaking,
 }: {
-  seedPrompt?: string;
   phone?: string;
   lang: FarmerLang;
   onSpeaking?: (v: boolean) => void;
@@ -34,27 +32,28 @@ export function FarmerAlmaChat({
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const seeded = useRef(false);
+  const lastUser = useRef("");
+  const lastUserAt = useRef(0);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   useEffect(() => {
-    if (seeded.current) return;
-    seeded.current = true;
-    if (seedPrompt) void sendChat(seedPrompt);
-    else if (phone) void speakTopic("home");
+    stopAudio();
+    setMessages([]);
+    if (phone) void speakTopic("home");
     else {
       setMessages([
         {
           role: "alma",
-          text: copy.speakHint,
+          text: farmerCopy(lang).speakHint,
         },
       ]);
     }
+    return () => stopAudio();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seedPrompt, phone]);
+  }, [phone, lang]);
 
   function stopAudio() {
     audioRef.current?.pause();
@@ -65,7 +64,9 @@ export function FarmerAlmaChat({
   function playAudio(url: string | null | undefined) {
     if (!url) return;
     stopAudio();
-    const a = new Audio(url);
+    const src = engineMediaUrl(url);
+    if (!src) return;
+    const a = new Audio(src);
     audioRef.current = a;
     onSpeaking?.(true);
     a.onended = () => onSpeaking?.(false);
@@ -102,6 +103,9 @@ export function FarmerAlmaChat({
   async function sendChat(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    if (trimmed === lastUser.current && Date.now() - lastUserAt.current < 2500) return;
+    lastUser.current = trimmed;
+    lastUserAt.current = Date.now();
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text: trimmed }]);
     setInput("");
@@ -145,8 +149,10 @@ export function FarmerAlmaChat({
     const rec = new SR();
     rec.lang = STT_LANG[lang] || "en-KE";
     rec.interimResults = false;
+    rec.continuous = false;
     rec.onresult = (ev: SpeechRecognitionEvent) => {
-      const said = ev.results[0]?.[0]?.transcript || "";
+      const last = ev.results[ev.results.length - 1];
+      const said = last?.[0]?.transcript || "";
       if (said) void sendChat(said);
     };
     rec.onerror = () => {
@@ -260,6 +266,7 @@ export function FarmerAlmaChat({
 type SpeechRecognition = {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   onresult: ((ev: SpeechRecognitionEvent) => void) | null;
   onerror: (() => void) | null;
   start: () => void;

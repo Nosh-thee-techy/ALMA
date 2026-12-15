@@ -10,6 +10,8 @@ const PHASES = [
   { label: "After", beat: "Recover" },
 ] as const;
 
+const SLIDES_URL = "https://canva.link/wzltvq2vijmsymp";
+
 export function MarketingLanding() {
   const { session, ready } = useAuth();
   const signedIn = ready && !!session;
@@ -33,6 +35,14 @@ export function MarketingLanding() {
               Climate resilience for the Omo–Turkana basin — and rain-only cities like Nairobi.
             </p>
             <div id="rieraa-offer" className="ml-auto flex items-center gap-2 sm:gap-3">
+              <a
+                href={SLIDES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center px-2 text-sm font-semibold text-[#f3ead8] underline-offset-4 hover:underline focus-visible:outline-[#f3ead8]"
+              >
+                Slides
+              </a>
               {signedIn ? (
                 <Link
                   to="/home"

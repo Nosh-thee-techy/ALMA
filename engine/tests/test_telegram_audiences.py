@@ -25,8 +25,9 @@ class TelegramAudienceTests(unittest.TestCase):
             "Prep this week", chat_id="sim-farm", send=False
         )
         self.assertEqual(got.get("audience"), "farmer")
-        self.assertEqual((got.get("alma") or {}).get("source"), "prep_help_catalog")
+        self.assertEqual((got.get("alma") or {}).get("source"), "plot_advice")
         self.assertTrue(got.get("reply"))
+        self.assertNotIn("gibe", (got.get("reply") or "").lower())
 
     def test_farmer_help_is_seeded_not_ifmis(self):
         telegram_bridge.handle_inbound("/farmer", chat_id="sim-farm2", send=False)
@@ -66,11 +67,12 @@ class TelegramAudienceTests(unittest.TestCase):
         self.assertIn("responders notified", (got.get("reply") or "").lower())
         send_sms.assert_not_called()
 
-    def test_unpicked_prep_question_still_catalog(self):
+    def test_unpicked_prep_question_uses_plot_advice(self):
         got = telegram_bridge.handle_inbound(
             "What should I do this week?", chat_id="sim-legacy", send=False
         )
-        self.assertEqual((got.get("alma") or {}).get("source"), "prep_help_catalog")
+        self.assertEqual((got.get("alma") or {}).get("source"), "plot_advice")
+        self.assertTrue(got.get("reply"))
 
     def test_notify_skips_farmers(self):
         telegram_bridge.handle_inbound("/farmer", chat_id="f1", send=False)

@@ -62,7 +62,7 @@ export function SignSpeak({
         <p className="font-mono text-sm font-bold leading-snug tracking-wide sm:text-base">{row.gloss}</p>
         <p className="mt-1 text-sm leading-relaxed opacity-80">{caption || row.caption}</p>
         <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-50">
-          Keyed illustration · not a certified interpreter
+          WLASL gloss · cartoon poses · not a certified interpreter
           {catalog.data_quality ? ` · ${catalog.data_quality.replaceAll("_", " ")}` : ""}
         </p>
       </div>

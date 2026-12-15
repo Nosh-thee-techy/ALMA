@@ -422,32 +422,87 @@ def chat(
             "tts_note": audio.get("note") or audio.get("error"),
         }
 
-    if catalog_q or mode in ("readiness", "phone"):
-        if catalog_q or mode == "readiness":
-            answer = _rule_reply(
-                message if catalog_q else "what should I do this week as a farmer",
-                snap,
-                lang_use,
-            )
-            audio: dict[str, Any]
-            if include_audio:
-                audio = tts.synthesize(answer)
-            else:
-                audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
-            return {
-                "ok": True,
-                "agent": "Alma",
-                "lang": lang_use,
-                "mode": mode,
-                "message": message,
-                "reply": answer,
-                "source": "prep_help_catalog",
-                "snapshot": snap,
-                "audio_url": tts.desk_audio_url(audio),
-                "tts_provider": audio.get("provider") or "none",
-                "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
-                "tts_note": audio.get("note") or audio.get("error"),
-            }
+    help_only = any(
+        w in lower_early
+        for w in (
+            "where do i get help",
+            "where to get help",
+            "who can help",
+            "wapi nisaidie",
+            "msaada",
+            "kalro",
+            "ndma",
+        )
+    ) and not any(w in lower_early for w in ("soil", "udongo", "plant", "panda", "rain", "mvua"))
+
+    if help_only:
+        answer = _rule_reply(message, snap, lang_use)
+        audio: dict[str, Any]
+        if include_audio:
+            audio = tts.synthesize(answer)
+        else:
+            audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
+        return {
+            "ok": True,
+            "agent": "Alma",
+            "lang": lang_use,
+            "mode": mode,
+            "message": message,
+            "reply": answer,
+            "source": "prep_help_catalog",
+            "snapshot": snap,
+            "audio_url": tts.desk_audio_url(audio),
+            "tts_provider": audio.get("provider") or "none",
+            "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
+            "tts_note": audio.get("note") or audio.get("error"),
+        }
+
+    if mode in ("readiness", "phone"):
+        from services.plot_advice import answer_question as plot_answer
+
+        crops: list[str] = []
+        community_use = community or ward_id or "Juja"
+        if phone:
+            try:
+                from services import farmer_readiness as fr
+
+                got = fr.get_public_by_phone(phone)
+                if got.get("ok"):
+                    pub = got.get("profile") or {}
+                    crops = list(pub.get("cropTypes") or [])
+                    community_use = str(pub.get("community") or community_use)
+            except Exception:
+                pass
+        if not crops:
+            crops = ["maize", "vegetables"]
+        plotted = plot_answer(
+            message,
+            crops=crops,
+            lang=lang_use,
+            community=str(community_use),
+        )
+        answer = str(plotted.get("reply") or "")
+        audio: dict[str, Any]
+        if include_audio:
+            audio = tts.synthesize(answer)
+        else:
+            audio = {"ok": False, "mode": "text_only", "note": "Audio skipped"}
+        snap = {**snap, "plot": plotted.get("plot")}
+        return {
+            "ok": True,
+            "agent": "Alma",
+            "lang": lang_use,
+            "mode": mode,
+            "message": message,
+            "reply": answer,
+            "source": plotted.get("source") or "plot_advice",
+            "plot_topic": plotted.get("topic"),
+            "snapshot": snap,
+            "audio_url": tts.desk_audio_url(audio),
+            "tts_provider": audio.get("provider") or "none",
+            "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
+            "tts_note": audio.get("note") or audio.get("error"),
+        }
 
     if mode == "readiness":
         from services import farmer_readiness as fr

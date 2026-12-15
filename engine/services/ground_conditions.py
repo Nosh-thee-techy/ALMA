@@ -244,13 +244,29 @@ def snapshot_from_live() -> dict[str, Any]:
         )
         for rid in ("omo", "turkana")
     }
-    # Farmer app (Juja): rain and drainage only — never attach a dam pulse.
+    # Farmer app (Juja): JHub Conduit (or Open-Meteo at Juja), never Omo rain or a dam pulse.
+    juja_rain24 = rain24
+    juja_rain7 = rain7
+    juja_daily = daily
+    juja_tier = "watch"
+    try:
+        from services.jhub_conduit import juja_plot_weather
+
+        wx = juja_plot_weather()
+        if wx.get("ok"):
+            juja_rain24 = float(wx.get("rain_24h_mm") or 0)
+            juja_rain7 = float(wx.get("rain_7d_mm") or 0)
+            juja_daily = list(wx.get("daily_mm") or [])
+            if juja_rain7 >= 40:
+                juja_tier = "warning"
+    except Exception:
+        pass
     regions["nairobi"] = build_region_status(
         "nairobi",
-        rain_24h_mm=rain24,
-        rain_7d_mm=rain7,
-        daily_mm=daily,
-        tier=tier,
+        rain_24h_mm=juja_rain24,
+        rain_7d_mm=juja_rain7,
+        daily_mm=juja_daily,
+        tier=juja_tier,
         compound_active=False,
     )
 

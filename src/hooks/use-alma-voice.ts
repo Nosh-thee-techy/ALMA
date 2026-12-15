@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
-import { engineBaseUrl } from "@/lib/alma-engine";
+import { engineBaseUrl, engineMediaUrl } from "@/lib/alma-engine";
 import type { FarmerLang } from "@/lib/farmer-locale";
 
 export function useAlmaVoice(phone: string | undefined, lang: FarmerLang) {
@@ -18,12 +18,13 @@ export function useAlmaVoice(phone: string | undefined, lang: FarmerLang) {
   const play = useCallback(
     (url: string | null | undefined, text: string) => {
       setLastReply(text);
-      if (!url) {
+      const src = engineMediaUrl(url);
+      if (!src) {
         toast.message("Alma’s voice is offline — read her words on screen.");
         return;
       }
       stop();
-      const a = new Audio(url);
+      const a = new Audio(src);
       audioRef.current = a;
       setSpeaking(true);
       a.onended = () => setSpeaking(false);
