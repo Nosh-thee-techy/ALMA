@@ -66,7 +66,7 @@ function AfterBody() {
         <p className="mt-4 text-base font-medium">{roleLine(role, "after")}</p>
       </header>
 
-      <SignLayer tier="watch" visible={signOn} />
+      <SignLayer tier="watch" visible={signOn} phase="policy" />
 
       <PrepList role={role || "farmer"} phase="recover" wardId={wardId} />
 

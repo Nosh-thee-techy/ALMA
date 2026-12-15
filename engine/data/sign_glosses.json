@@ -1,22 +1,225 @@
 {
-  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth.",
+  "honesty": "Accessibility glosses for the Sign channel. Not a certified interpreter. Captions are the source of truth. The avatar is a keyed illustrated signer — not photoreal neural ASL.",
   "data_quality": "seeded_demo",
+  "avatar": {
+    "kind": "keyed_illustration",
+    "claim": "Human-looking signer driven by gloss pose keys. Not a live interpreter.",
+    "not_neural_asl": true
+  },
   "by_tier": {
     "safe": {
-      "caption": "River is normal. Stay as you are. Dial the USSD code if water rises.",
-      "gloss": "RIVER NORMAL. STAY. IF WATER RISE — DIAL USSD."
+      "intent_id": "alert.safe",
+      "caption": "The river is behaving. Stay as you are. Dial USSD if water rises.",
+      "gloss": "RIVER NORMAL. STAY. IF WATER RISE — DIAL USSD.",
+      "pose": ["river", "normal", "stay", "water", "rise", "dial"],
+      "phase": "alert"
     },
     "watch": {
-      "caption": "Water is rising. Stay near high ground. Watch ALMA alerts.",
-      "gloss": "WATER RISE. HIGH-GROUND NEAR. WATCH ALERT."
+      "intent_id": "alert.watch",
+      "caption": "Water is rising. Stay near the high ground you named. Watch ALMA alerts.",
+      "gloss": "WATER RISE. HIGH-GROUND NEAR. WATCH ALERT.",
+      "pose": ["water", "rise", "high-ground", "watch"],
+      "phase": "alert"
     },
     "warning": {
+      "intent_id": "alert.warning",
       "caption": "Flood likely in 12 to 24 hours. Move herds and goods to the named high-ground corridor.",
-      "gloss": "FLOOD SOON. MOVE HIGH-GROUND CORRIDOR. NOW PREPARE."
+      "gloss": "FLOOD SOON. MOVE HIGH-GROUND CORRIDOR. NOW PREPARE.",
+      "pose": ["flood", "soon", "move", "high-ground", "now", "prepare"],
+      "phase": "alert"
     },
     "severe": {
+      "intent_id": "alert.severe",
       "caption": "Compound flood. Move now to higher ground. Do not cross swollen channels.",
-      "gloss": "COMPOUND FLOOD. MOVE NOW. NO CROSS WATER."
+      "gloss": "COMPOUND FLOOD. MOVE NOW. NO CROSS WATER.",
+      "pose": ["flood", "move", "now", "no", "cross", "water"],
+      "phase": "alert"
     }
-  }
+  },
+  "intents": [
+    {
+      "id": "alert.safe",
+      "phase": "alert",
+      "caption": "The river is behaving. Stay as you are. Dial USSD if water rises.",
+      "gloss": "RIVER NORMAL. STAY. IF WATER RISE — DIAL USSD.",
+      "pose": ["river", "normal", "stay", "water", "rise", "dial"],
+      "keywords": ["safe", "normal", "stay", "behaving"]
+    },
+    {
+      "id": "alert.watch",
+      "phase": "alert",
+      "caption": "Water is rising. Stay near the high ground you named. Watch ALMA alerts.",
+      "gloss": "WATER RISE. HIGH-GROUND NEAR. WATCH ALERT.",
+      "pose": ["water", "rise", "high-ground", "watch"],
+      "keywords": ["watch", "rising", "alert"]
+    },
+    {
+      "id": "alert.warning",
+      "phase": "alert",
+      "caption": "Flood likely in 12 to 24 hours. Move herds and goods to the named high-ground corridor.",
+      "gloss": "FLOOD SOON. MOVE HIGH-GROUND CORRIDOR. NOW PREPARE.",
+      "pose": ["flood", "soon", "move", "high-ground", "now", "prepare"],
+      "keywords": ["warning", "soon", "12", "24", "hours"]
+    },
+    {
+      "id": "alert.severe",
+      "phase": "alert",
+      "caption": "Compound flood. Move now to higher ground. Do not cross swollen channels.",
+      "gloss": "COMPOUND FLOOD. MOVE NOW. NO CROSS WATER.",
+      "pose": ["flood", "move", "now", "no", "cross", "water"],
+      "keywords": ["severe", "compound", "evacuate", "now"]
+    },
+    {
+      "id": "alert.water_rise_livelihood",
+      "phase": "alert",
+      "caption": "The river is coming up. Move animals and goods off the low ground — this is not a temperature number.",
+      "gloss": "RIVER UP. MOVE ANIMALS GOODS. LOW-GROUND LEAVE.",
+      "pose": ["river", "rise", "move", "animals", "goods"],
+      "keywords": ["degrees", "temperature", "climate", "livelihood", "animals", "herd", "cattle"]
+    },
+    {
+      "id": "alert.rain_not_arrived",
+      "phase": "alert",
+      "caption": "Expected rains have not arrived. That is a dry watch — not a flood all-clear. Keep fodder and seed high.",
+      "gloss": "RAIN NOT-ARRIVE. DRY WATCH. NOT FLOOD-CLEAR. FODDER SEED HIGH.",
+      "pose": ["rain", "no", "watch", "fodder", "seed", "high-ground"],
+      "keywords": ["no rain", "dry", "drought", "not arrived", "fodder"]
+    },
+    {
+      "id": "alert.herd_corridor",
+      "phase": "alert",
+      "caption": "Name Corridor B or the ridge for this ward. Walk herds there before the channel swells.",
+      "gloss": "CORRIDOR-B RIDGE. HERDS WALK THERE. BEFORE WATER SWELL.",
+      "pose": ["high-ground", "animals", "move", "water"],
+      "keywords": ["herd", "corridor", "ridge", "pastoralist", "ngombe"]
+    },
+    {
+      "id": "alert.crops_drain",
+      "phase": "alert",
+      "caption": "Clear the drain so roots do not drown if rain does arrive. Harvest what is ripe in the 36-hour window.",
+      "gloss": "DRAIN CLEAR. ROOTS NOT DROWN. HARVEST RIPE NOW.",
+      "pose": ["prepare", "water", "now"],
+      "keywords": ["crop", "farm", "drain", "harvest", "seed"]
+    },
+    {
+      "id": "alert.no_cross",
+      "phase": "alert",
+      "caption": "Do not cross swollen channels. Wait for the named high-ground walk, not a shortcut through water.",
+      "gloss": "NO CROSS WATER. WAIT HIGH-GROUND WALK.",
+      "pose": ["no", "cross", "water", "high-ground"],
+      "keywords": ["cross", "channel", "shortcut", "bridge"]
+    },
+    {
+      "id": "shelter.go_named",
+      "phase": "alert",
+      "caption": "Go to the named hall on the ELMA board — occupancy is seeded demo, not a live Red Cross feed.",
+      "gloss": "GO NAMED HALL. OCCUPANCY DEMO. NOT LIVE FEED.",
+      "pose": ["move", "shelter", "watch"],
+      "keywords": ["shelter", "hall", "occupancy", "red cross"]
+    },
+    {
+      "id": "shelter.full_next",
+      "phase": "alert",
+      "caption": "If that hall is marked full, use the next open site on the same board. Status is staff-seeded.",
+      "gloss": "HALL FULL. NEXT OPEN SITE. STAFF-SEEDED.",
+      "pose": ["no", "shelter", "move"],
+      "keywords": ["full", "next shelter", "capacity"]
+    },
+    {
+      "id": "prep.this_week",
+      "phase": "prep",
+      "caption": "This week: name the high ground you would walk to. Save USSD on paper, not only the phone.",
+      "gloss": "THIS WEEK. NAME HIGH-GROUND. SAVE USSD PAPER.",
+      "pose": ["prepare", "high-ground", "dial"],
+      "keywords": ["prepare", "this week", "prep", "ready"]
+    },
+    {
+      "id": "prep.name_high_ground",
+      "phase": "prep",
+      "caption": "Say the place out loud: the ridge, the school mound, Corridor B — not “somewhere higher.”",
+      "gloss": "NAME PLACE. RIDGE SCHOOL CORRIDOR-B. NOT SOMEWHERE.",
+      "pose": ["high-ground", "now"],
+      "keywords": ["high ground", "ridge", "where to go"]
+    },
+    {
+      "id": "prep.save_ussd",
+      "phase": "prep",
+      "caption": "Write the USSD code on paper. Phones die. The code still works without an account.",
+      "gloss": "WRITE USSD PAPER. PHONE DIE. CODE STILL WORK.",
+      "pose": ["dial", "prepare"],
+      "keywords": ["ussd", "paper", "phone", "code"]
+    },
+    {
+      "id": "prep.lift_stock",
+      "phase": "prep",
+      "caption": "Lift stall stock off the floor. Photograph inventory before water — or before a dry week.",
+      "gloss": "LIFT STOCK. PHOTO INVENTORY. BEFORE WATER.",
+      "pose": ["goods", "rise", "prepare"],
+      "keywords": ["trader", "stock", "stall", "inventory"]
+    },
+    {
+      "id": "prep.fodder_seed",
+      "phase": "prep",
+      "caption": "Store fodder and seed above the flood line, dry. That helps whether rain arrives or does not.",
+      "gloss": "FODDER SEED HIGH DRY. RAIN OR NOT.",
+      "pose": ["fodder", "seed", "high-ground", "rain"],
+      "keywords": ["fodder", "seed", "storage", "dry"]
+    },
+    {
+      "id": "sos.need_help",
+      "phase": "sos",
+      "caption": "Need help now. SOS does not need an account. Responders on the county queue are notified. Stay as safe as you can.",
+      "gloss": "HELP NOW. NO ACCOUNT. RESPONDERS NOTIFIED. STAY SAFE.",
+      "pose": ["help", "now", "stay", "safe"],
+      "keywords": ["sos", "help", "emergency", "msaada", "trapped"]
+    },
+    {
+      "id": "sos.stay_put",
+      "phase": "sos",
+      "caption": "If you cannot move, stay put and send SOS. Do not walk into fast water to find signal.",
+      "gloss": "CANNOT MOVE. STAY. SEND SOS. NO WALK FAST-WATER.",
+      "pose": ["stay", "help", "no", "water"],
+      "keywords": ["cannot move", "stay put", "signal"]
+    },
+    {
+      "id": "sos.responders_notified",
+      "phase": "sos",
+      "caption": "Help request received. Humans respond — ALMA only routes and escalates.",
+      "gloss": "HELP RECEIVED. HUMANS RESPOND. ALMA ROUTE ONLY.",
+      "pose": ["help", "safe", "watch"],
+      "keywords": ["received", "notified", "queued"]
+    },
+    {
+      "id": "policy.paper_vs_field",
+      "phase": "policy",
+      "caption": "ELMA cards are paper versus field — what the county said it would build, versus what you can see. Seeded demo, not a live IFMIS feed.",
+      "gloss": "PAPER VERSUS FIELD. COUNTY SAID. YOU SEE. NOT LIVE IFMIS.",
+      "pose": ["paper", "field", "watch"],
+      "keywords": ["government", "policy", "paper", "field", "ifmis", "budget", "ward"]
+    },
+    {
+      "id": "policy.unknown_budget",
+      "phase": "policy",
+      "caption": "If the ward or budget is not on the seeded card, Alma says unknown. She will not invent a release.",
+      "gloss": "WARD BUDGET NOT ON CARD. SAY UNKNOWN. NOT INVENT.",
+      "pose": ["no", "paper", "watch"],
+      "keywords": ["unknown", "released", "budget", "invent"]
+    },
+    {
+      "id": "policy.flag_site",
+      "phase": "policy",
+      "caption": "Flag a site when paper and field disagree. That is a citizen note, not a court filing.",
+      "gloss": "FLAG SITE. PAPER FIELD DISAGREE. NOTE NOT COURT.",
+      "pose": ["paper", "field", "now"],
+      "keywords": ["flag", "disagree", "audit", "transparency"]
+    },
+    {
+      "id": "policy.go_home",
+      "phase": "policy",
+      "caption": "After the water drops: go home if it is safe, then prove what happened. Eligibility flags are not payouts.",
+      "gloss": "WATER DROP. GO HOME IF SAFE. PROVE WHAT HAPPEN. FLAG NOT PAY.",
+      "pose": ["water", "home", "safe", "paper"],
+      "keywords": ["after", "recover", "go home", "payout", "eligibility"]
+    }
+  ]
 }

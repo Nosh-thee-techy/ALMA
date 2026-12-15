@@ -9,6 +9,9 @@ from services.ussd_locale import localize_action, main_menu
 
 
 class CatalogTests(unittest.TestCase):
+    def setUp(self) -> None:
+        rieraa_catalog.sign_glosses.cache_clear()
+
     def test_policy_is_seeded_demo(self):
         blob = rieraa_catalog.policy_projects()
         self.assertEqual(blob.get("data_quality"), "seeded_demo")
@@ -56,6 +59,26 @@ class CatalogTests(unittest.TestCase):
     def test_sign_gloss_for_severe(self):
         out = rieraa_catalog.sign_for_tier("severe")
         self.assertIn("MOVE", out["gloss"])
+        self.assertTrue(out.get("pose"))
+        self.assertEqual(out.get("data_quality"), "seeded_demo")
+        self.assertTrue((out.get("avatar") or {}).get("not_neural_asl"))
+
+    def test_sign_intents_cover_phases(self):
+        blob = rieraa_catalog.sign_intents()
+        phases = {i["phase"] for i in blob["intents"]}
+        self.assertGreaterEqual(len(blob["intents"]), 12)
+        self.assertTrue({"alert", "prep", "sos", "policy"}.issubset(phases))
+        sos = rieraa_catalog.sign_for_intent("sos.need_help")
+        self.assertTrue(sos.get("ok"))
+        self.assertIn("HELP", sos["gloss"])
+
+    def test_sign_match_does_not_invent(self):
+        hit = rieraa_catalog.sign_match("I need SOS help now")
+        self.assertTrue(hit.get("matched"))
+        self.assertEqual(hit.get("intent_id") or hit.get("id"), "sos.need_help")
+        miss = rieraa_catalog.sign_match("quantum entanglement recipe")
+        self.assertFalse(miss.get("matched"))
+        self.assertIn("do not invent", (miss.get("note") or "").lower())
 
     def test_nearest_shelter_prefers_open(self):
         session_store.init_db()

@@ -252,17 +252,104 @@ def demo_eligibility(
     return audit
 
 
+def _sign_row(row: dict[str, Any], *, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    blob = sign_glosses()
+    out = {
+        "ok": True,
+        "caption": row.get("caption") or "",
+        "gloss": row.get("gloss") or "",
+        "pose": list(row.get("pose") or []),
+        "phase": row.get("phase"),
+        "intent_id": row.get("intent_id") or row.get("id"),
+        "honesty": blob.get("honesty"),
+        "data_quality": blob.get("data_quality"),
+        "avatar": blob.get("avatar") or {
+            "kind": "keyed_illustration",
+            "not_neural_asl": True,
+        },
+    }
+    if extra:
+        out.update(extra)
+    return out
+
+
 def sign_for_tier(tier: str) -> dict[str, Any]:
     blob = sign_glosses()
     key = (tier or "watch").lower()
     if key not in blob.get("by_tier", {}):
         key = "watch"
-    row = blob["by_tier"][key]
+    row = dict(blob["by_tier"][key])
+    return _sign_row(row, extra={"tier": key})
+
+
+def sign_intents(*, phase: str | None = None) -> dict[str, Any]:
+    blob = sign_glosses()
+    intents = list(blob.get("intents") or [])
+    if phase:
+        want = (phase or "").strip().lower()
+        intents = [i for i in intents if str(i.get("phase") or "") == want]
     return {
         "ok": True,
-        "tier": key,
-        "caption": row["caption"],
-        "gloss": row["gloss"],
+        "intents": intents,
         "honesty": blob.get("honesty"),
         "data_quality": blob.get("data_quality"),
+        "avatar": blob.get("avatar"),
+    }
+
+
+def sign_for_intent(intent_id: str) -> dict[str, Any]:
+    blob = sign_glosses()
+    want = (intent_id or "").strip()
+    for row in blob.get("intents") or []:
+        if str(row.get("id") or "") == want:
+            return _sign_row(dict(row), extra={"id": want})
+    return {
+        "ok": False,
+        "error": "unknown_intent",
+        "honesty": blob.get("honesty"),
+        "data_quality": blob.get("data_quality"),
+    }
+
+
+def sign_match(query: str) -> dict[str, Any]:
+    """Map user/Alma text to a catalog intent. Never invent a gloss."""
+    blob = sign_glosses()
+    q = " ".join((query or "").lower().split())
+    if not q:
+        return {
+            "ok": False,
+            "matched": False,
+            "honesty": blob.get("honesty"),
+            "note": "Empty query — pick a catalog intent.",
+        }
+    best: dict[str, Any] | None = None
+    best_score = 0
+    for row in blob.get("intents") or []:
+        score = 0
+        rid = str(row.get("id") or "").lower()
+        if rid and rid in q:
+            score += 5
+        for kw in row.get("keywords") or []:
+            k = str(kw).lower()
+            if k and k in q:
+                score += 2
+        gloss = str(row.get("gloss") or "").lower()
+        for token in gloss.replace("—", " ").replace("-", " ").split():
+            if len(token) > 3 and token in q:
+                score += 1
+        if score > best_score:
+            best_score = score
+            best = row
+    if not best or best_score < 2:
+        return {
+            "ok": True,
+            "matched": False,
+            "honesty": blob.get("honesty"),
+            "data_quality": blob.get("data_quality"),
+            "note": "No catalog sign for this wording — caption only. We do not invent ASL.",
+        }
+    return {
+        **_sign_row(dict(best)),
+        "matched": True,
+        "match_score": best_score,
     }

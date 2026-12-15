@@ -81,7 +81,7 @@ function DuringBody() {
         </div>
       </header>
 
-      <SignLayer tier={tier} visible={signOn} />
+      <SignLayer tier={tier} visible={signOn} phase="alert" />
       <DualTrigger data={data} isLive={isLive} damCoupled={damCoupled} />
       <ShelterBoard
         shelters={damCoupled ? shelters : shelters.filter((s) => s.ward_id === wardId)}
