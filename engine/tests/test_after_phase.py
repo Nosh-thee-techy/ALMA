@@ -89,6 +89,20 @@ class FireLoopTests(unittest.TestCase):
         self.assertTrue(any("Panda" in s["title"] or "Tengeneza" in s["title"] for s in sw["steps"]))
         self.assertIn("Baada", sw["ussd"]["head"])
 
+    def test_extension_roster_logs_farmer_work(self):
+        from services import after_phase as ap
+
+        ap.fire_trigger("juja", "test")
+        before = ap.farmer_payload("+254700001101", "en")
+        step = next(s for s in before["steps"] if s["code"] == "replant")
+        ap.complete_self("+254700001101", step["id"])
+        roster = ap.extension_roster("juja")
+        self.assertTrue(roster["ok"])
+        amina = next(f for f in roster["farmers"] if f["id"] == "demo-mz-1")
+        self.assertIn("maize", amina["crops"])
+        self.assertIn("vegetables", amina["crops"])
+        self.assertTrue(any(row["kind"] == "self" and row["who"] == "farmer" for row in amina["log"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -86,10 +86,12 @@ export function FarmerPhoneShell({
               ) : null}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-bold leading-tight text-card-foreground">{title}</h1>
-              {subtitle ? (
-                <p className="truncate text-xs font-medium text-muted-foreground">{subtitle}</p>
-              ) : null}
+              <h1 className="truncate text-base font-bold leading-none text-card-foreground">
+                {title}
+                {subtitle ? (
+                  <span className="font-medium text-muted-foreground"> · {subtitle}</span>
+                ) : null}
+              </h1>
             </div>
             {onSign ? (
               <button

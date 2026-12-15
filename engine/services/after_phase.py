@@ -124,7 +124,11 @@ def seed_demo_farmers() -> None:
     ensure_juja_demo_farmers()
     for demo in DEMO_FARMERS:
         session_store.upsert_after_farmer(
-            {**demo, "cooperative_id": "demo-coop-juja", "base": {}}
+            {
+                **demo,
+                "cooperative_id": "demo-coop-juja",
+                "base": {"crops": demo.get("crops") or [demo.get("crop") or "maize"]},
+            }
         )
 
 
@@ -368,4 +372,71 @@ def desk_queue(zone_id: str = "juja") -> dict[str, Any]:
         "alert": alert,
         "farmers": farmers,
         "honesty": "Demo maize After recovery. Not a credit score. Verification is a role string.",
+    }
+
+
+def _crops_for(farmer: dict[str, Any]) -> list[str]:
+    base = farmer.get("base") if isinstance(farmer.get("base"), dict) else {}
+    from_base = base.get("crops") if isinstance(base, dict) else None
+    if isinstance(from_base, list) and from_base:
+        return [str(c) for c in from_base]
+    demo = next((d for d in DEMO_FARMERS if d["id"] == farmer.get("id")), None)
+    if demo and demo.get("crops"):
+        return [str(c) for c in demo["crops"]]
+    return [str(farmer.get("crop") or "maize")]
+
+
+def extension_roster(zone_id: str = "juja") -> dict[str, Any]:
+    """Agricultural extension: crops on each Juja farm, and a log of what the farmer did."""
+    _ensure_tables()
+    seed_demo_farmers()
+    alert = session_store.active_hazard_alert(zone_id)
+    farmers: list[dict[str, Any]] = []
+    for farmer in session_store.list_after_farmers(zone_id):
+        payload = farmer_payload(str(farmer["phone"]))
+        plan = session_store.latest_recovery_plan(str(farmer["id"])) if alert else None
+        log: list[dict[str, Any]] = []
+        if plan:
+            lang = str(farmer.get("lang") or "en")
+            for row in reversed(session_store.list_action_completions(int(plan["id"]))):
+                code = str(row.get("code") or "")
+                kind = str(row.get("kind") or "")
+                copy = _copy(lang, code)
+                log.append(
+                    {
+                        "at": row.get("completed_at"),
+                        "code": code,
+                        "title": copy.get("title") or code,
+                        "kind": kind,
+                        "who": "farmer" if kind == "self" else (row.get("verifier_role") or "officer"),
+                        "notes": row.get("notes") or "",
+                    }
+                )
+        steps = payload.get("steps") or []
+        nxt = next((s for s in steps if s.get("state") == "todo"), None)
+        progress = payload.get("progress") or {}
+        farmers.append(
+            {
+                "id": farmer["id"],
+                "name": farmer["name"],
+                "phone_masked": mask_phone(str(farmer["phone"])),
+                "place": "Juja",
+                "crops": _crops_for(farmer),
+                "done": progress.get("done"),
+                "verified": progress.get("verified"),
+                "total": progress.get("total"),
+                "next": nxt["title"] if nxt else None,
+                "steps": steps,
+                "log": log[:12],
+            }
+        )
+    return {
+        "ok": True,
+        "demo": True,
+        "not_credit": True,
+        "zone_id": zone_id,
+        "role": "agricultural_extension",
+        "alert": alert,
+        "farmers": farmers,
+        "honesty": "Farmers log the step on the phone. Extension verifies on a visit. Not GPS proof of the plot, not a credit score.",
     }

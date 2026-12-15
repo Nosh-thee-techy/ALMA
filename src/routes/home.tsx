@@ -7,8 +7,8 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { askAlmaExplain } from "@/lib/alma-agent-events";
-import { AfterPhaseDesk } from "@/components/turkana/AfterPhaseDesk";
 import { AppShell } from "@/components/turkana/AppShell";
+import { ExtensionHomeCard } from "@/components/turkana/ExtensionDesk";
 import {
   DeskCard,
   DeskCardHeader,
@@ -142,8 +142,7 @@ function HomePage() {
     <AppShell>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-primary">Operator home</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             What needs you right now?
           </h1>
         </div>
@@ -152,7 +151,7 @@ function HomePage() {
 
       <div className="space-y-5">
         <SosQueuePanel />
-        <AfterPhaseDesk />
+        <ExtensionHomeCard />
 
         <DeskCard
           className={cn(

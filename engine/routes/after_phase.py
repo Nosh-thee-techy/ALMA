@@ -65,6 +65,12 @@ def desk_queue(zone_id: str = "juja"):
     return after_phase.desk_queue(zone_id)
 
 
+@router.get("/api/after/extension")
+def extension_roster(zone_id: str = "juja"):
+    """Agricultural extension: crops and the action log for each Juja farm."""
+    return after_phase.extension_roster(zone_id)
+
+
 @router.get("/api/after/demo")
 def demo_hint():
     """How to run the maize After demo. PIN 1234 on /readiness."""

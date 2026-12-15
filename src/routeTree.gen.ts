@@ -18,6 +18,7 @@ import { Route as CommunitiesRouteImport } from './routes/communities'
 import { Route as CompoundRouteImport } from './routes/compound'
 import { Route as DamRouteImport } from './routes/dam'
 import { Route as DuringRouteImport } from './routes/during'
+import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as HelplineRouteImport } from './routes/helpline'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
@@ -73,6 +74,11 @@ const DamRoute = DamRouteImport.update({
 const DuringRoute = DuringRouteImport.update({
   id: '/during',
   path: '/during',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionRoute = ExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelplineRoute = HelplineRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
   '/during': typeof DuringRoute
+  '/extension': typeof ExtensionRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
   '/during': typeof DuringRoute
+  '/extension': typeof ExtensionRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/compound': typeof CompoundRoute
   '/dam': typeof DamRoute
   '/during': typeof DuringRoute
+  '/extension': typeof ExtensionRoute
   '/helpline': typeof HelplineRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/compound'
     | '/dam'
     | '/during'
+    | '/extension'
     | '/helpline'
     | '/home'
     | '/login'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/compound'
     | '/dam'
     | '/during'
+    | '/extension'
     | '/helpline'
     | '/home'
     | '/login'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/compound'
     | '/dam'
     | '/during'
+    | '/extension'
     | '/helpline'
     | '/home'
     | '/login'
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   CompoundRoute: typeof CompoundRoute
   DamRoute: typeof DamRoute
   DuringRoute: typeof DuringRoute
+  ExtensionRoute: typeof ExtensionRoute
   HelplineRoute: typeof HelplineRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
@@ -353,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/during'
       fullPath: '/during'
       preLoaderRoute: typeof DuringRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension': {
+      id: '/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof ExtensionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/helpline': {
@@ -445,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompoundRoute: CompoundRoute,
   DamRoute: DamRoute,
   DuringRoute: DuringRoute,
+  ExtensionRoute: ExtensionRoute,
   HelplineRoute: HelplineRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,

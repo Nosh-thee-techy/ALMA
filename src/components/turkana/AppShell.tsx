@@ -6,17 +6,13 @@ import {
   Bell,
   CloudRain,
   Construction,
-  Dam,
-  Layers,
   LayoutDashboard,
   LogOut,
-  MapPinned,
   Menu,
   MessageSquareWarning,
+  Sprout,
   PanelLeftClose,
   PanelLeftOpen,
-  Phone,
-  PhoneCall,
   X,
 } from "lucide-react";
 import { AlmaLogo, AlmaMark } from "@/components/turkana/AlmaLogo";
@@ -46,51 +42,26 @@ const DESK_STAGES = [
 
 const SIDEBAR_COLLAPSE_KEY = "alma_sidebar_collapsed";
 
+/** Organizer desk only. SOS lives on the farmer phone. Sign out leaves the desk. */
 const nav = [
-  { to: "/", label: "Public site", hint: "Marketing landing", icon: Layers, damOnly: false },
-  { to: "/sos", label: "SOS", hint: "Never behind login", icon: MessageSquareWarning, damOnly: false },
-  { to: "/home", label: "Home", hint: "Green / yellow / red + actions", icon: LayoutDashboard, damOnly: false },
-  { to: "/dam", label: "Dam", hint: "Gibe III metrics + charts", icon: Dam, damOnly: true },
-  { to: "/rain", label: "Rain", hint: "Rainfall", icon: CloudRain, damOnly: false },
-  { to: "/compound", label: "Compound", hint: "Rain + dam collision", icon: Layers, damOnly: true },
-  { to: "/simulator", label: "Warn people", hint: "SMS demo", icon: MessageSquareWarning, damOnly: false },
-  {
-    to: "/phone",
-    label: "Feature phone",
-    hint: "SMS 51567 · USSD · voice on one screen",
-    icon: Phone,
-    damOnly: false,
-  },
-  {
-    to: "/helpline",
-    label: "Helpline",
-    hint: "Voice brief + what each sector should do",
-    icon: PhoneCall,
-    damOnly: false,
-  },
-  { to: "/alerts", label: "Alerts", hint: "Sent + verified", icon: Bell, damOnly: false },
-  {
-    to: "/communities",
-    label: "Communities",
-    hint: "Heat map + who is downstream",
-    icon: MapPinned,
-    damOnly: false,
-  },
+  { to: "/home", label: "Desk", hint: "Situation and what to do", icon: LayoutDashboard },
+  { to: "/rain", label: "Weather", hint: "Rain on the farms", icon: CloudRain },
+  { to: "/simulator", label: "Warn", hint: "SMS to farmers", icon: MessageSquareWarning },
+  { to: "/alerts", label: "Alerts", hint: "Sent and verified", icon: Bell },
+  { to: "/extension", label: "Extension", hint: "Crops and what farmers did", icon: Sprout },
 ] as const;
 
 function NavLinks({
   onNavigate,
   collapsed = false,
-  damCoupled = true,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
-  damCoupled?: boolean;
 }) {
   const pathname = useRouterState({
     select: (s: { location: { pathname: string } }) => s.location.pathname,
   });
-  const items = nav.filter((item) => (item.damOnly ? damCoupled : true));
+  const items = nav;
 
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
@@ -230,7 +201,6 @@ function SidebarBody({
   showRegion,
   session,
   signOut,
-  damCoupled,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
@@ -242,7 +212,6 @@ function SidebarBody({
   showRegion?: boolean;
   session: ReturnType<typeof useAuth>["session"];
   signOut: () => void;
-  damCoupled: boolean;
 }) {
   return (
     <div className="flex h-full flex-col gap-4">
@@ -280,7 +249,7 @@ function SidebarBody({
         </div>
       )}
 
-      <NavLinks onNavigate={onNavigate} collapsed={collapsed} damCoupled={damCoupled} />
+      <NavLinks onNavigate={onNavigate} collapsed={collapsed} />
 
       <div className="mt-auto space-y-3 border-t border-border pt-3">
         <ThemeToggle collapsed={collapsed} />
@@ -359,6 +328,10 @@ export function AppShell({
   const { session, signOut } = useAuth();
   const { areaId, setAreaId, damCoupled } = useRieraa();
   const navigate = useNavigate();
+  const leaveDesk = () => {
+    signOut();
+    void navigate({ to: "/" });
+  };
   const pathname = useRouterState({
     select: (s: { location: { pathname: string } }) => s.location.pathname,
   });
@@ -414,8 +387,7 @@ export function AppShell({
       onRegionChange={onRegionChange}
       showRegion={showRegion}
       session={session}
-      signOut={signOut}
-      damCoupled={damCoupled}
+      signOut={leaveDesk}
     />
   );
 
@@ -442,8 +414,7 @@ export function AppShell({
           onRegionChange={onRegionChange}
           showRegion={showRegion}
           session={session}
-          signOut={signOut}
-          damCoupled={damCoupled}
+          signOut={leaveDesk}
         />
       </aside>
 
