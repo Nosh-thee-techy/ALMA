@@ -8,17 +8,15 @@ web
 
 ## Users
 
-**Primary — Organizations:** County disaster officers, NGO responders, and desk operators who run early action from a laptop. They sign in (existing ALMA desk auth) and then work the platform.
+**Primary — First-line responders and agricultural organizations:** County disaster officers, NGO responders, and agri desks who run early action from a laptop. They sign in (existing ALMA desk auth) and then work the platform.
 
-**Primary — Innovations:** Builders and partners who wire farmer readiness, last-mile channels (SMS/USSD/voice/sign), and new climate tools into the same Before / During / After timeline.
+**Primary — Farmers:** The demo last-mile user. Readiness, SMS/USSD/voice/sign on the same Before / During / After timeline. SOS is never behind an account.
 
-**Public / last-mile (not the marketing homepage):** Market traders, farmers, students, pastoralists, and Deaf / hard-of-hearing people reach help through ungated SOS and optional public stage deep links. SOS is never behind an account.
-
-*(inferred from explicit 2026-12-15 IA brief: two audiences on the marketing site; persona dump is not the homepage.)*
+*(updated from explicit 2026-12-15 copy: not “innovations”; farmers, not an agency.)*
 
 ## Product Purpose
 
-Rieraa helps **organizations** and **innovations** work one climate-resilience timeline — Before (prepare), During (respond), After (recover) — for the Omo–Turkana basin and rain-only expansion areas such as Nairobi.
+Rieraa helps **first-line responders and agricultural organizations**, and it helps **the farmer**, on one climate-resilience timeline — Before (prepare), During (respond), After (recover) — for the Omo–Turkana basin and rain-only expansion areas such as Nairobi.
 
 The public **marketing landing is not the platform**. A visitor sees a short story and a simple sign-in; after sign-in they enter the desk (`/home`) where Before / During / After and operating area (Omo vs Nairobi) live.
 
@@ -32,7 +30,7 @@ ALMA, ELMA, Aetheris, and the sign-language layer remain engines *inside* those 
 
 ## Operating Context
 
-- **Marketing (`/`):** Short public site. Two audiences (organizations, innovations). Timeline named as the way of working — not three giant stage buttons as the only door.
+- **Marketing (`/`):** Short public site. Two audiences: first-line responders and agricultural organizations, and farmers. Timeline named as the way of working — not three giant stage buttons as the only door.
 - **Platform (after ALMA desk sign-in, `/home`):** Operator desk. Before / During / After and area (Omo–Turkana rain+dam vs Nairobi rain-only) live here.
 - **Public ungated SOS (`/sos`):** Always available, no login wall. Small persistent SOS path from marketing.
 - **Public stage deep links (`/before`, `/during`, `/after`):** May remain; they are not the landing.

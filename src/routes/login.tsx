@@ -24,7 +24,7 @@ function LoginPage() {
         <div className="flex items-center gap-3 bg-[#17324a] px-5 py-4 text-[#f3ead8]">
           <AlmaLogo className="h-11 w-11 rounded-sm object-cover ring-1 ring-white/20" />
           <div>
-            <h1 className="font-[family-name:var(--font-poster)] text-2xl font-semibold uppercase tracking-[0.08em]">
+            <h1 className="font-[family-name:var(--font-poster)] text-2xl font-bold">
               Sign in
             </h1>
             <p className="text-sm text-[#f3ead8]/80">Work email and organization. Then the desk.</p>

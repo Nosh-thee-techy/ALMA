@@ -16,20 +16,16 @@ export function MarketingLanding() {
 
   return (
     <div className="rieraa-poster min-h-dvh">
-      <a
-        href="#rieraa-offer"
-        className="rieraa-skip"
-      >
+      <a href="#rieraa-offer" className="rieraa-skip">
         Skip to sign in
       </a>
 
-      <div className="mx-auto max-w-[72rem] px-3 py-3 sm:px-5 sm:py-5 lg:px-8">
-        <article className="rieraa-poster-sheet overflow-hidden rounded-[2px] ring-1 ring-[#1c1914]/12">
-          <div className="rieraa-poster-fold">
-          <header className="rieraa-poster-mast flex flex-wrap items-center gap-3 px-4 py-3 sm:px-7 sm:py-4">
+      <article className="rieraa-poster-sheet">
+        <div className="rieraa-poster-fold">
+          <header className="rieraa-poster-mast flex flex-wrap items-center gap-3 px-4 py-3 sm:px-8 sm:py-4">
             <Link to="/" className="flex min-w-0 items-center gap-3 text-inherit">
               <AlmaLogo className="h-10 w-10 rounded-sm object-cover ring-1 ring-white/20" />
-              <span className="rieraa-poster-display text-2xl font-semibold uppercase leading-none tracking-[0.12em] sm:text-[1.7rem]">
+              <span className="rieraa-poster-display text-[1.65rem] font-bold leading-none sm:text-3xl">
                 Rieraa
               </span>
             </Link>
@@ -61,15 +57,15 @@ export function MarketingLanding() {
             </div>
           </header>
 
-          <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]">
-            <div className="px-4 pb-8 pt-8 sm:px-8 sm:pt-10 lg:px-10">
-              <h1 className="rieraa-poster-display max-w-[14ch] text-[2.75rem] font-semibold leading-[0.92] text-[#17324a] sm:text-6xl lg:text-[4.25rem]">
-                We help organizations.
-                <span className="mt-1 block text-[#1f6b72]">We help innovations.</span>
+          <div className="rieraa-poster-hero">
+            <div className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14">
+              <h1 className="rieraa-poster-display max-w-[18ch] text-[2.35rem] font-bold leading-[1.05] text-[#17324a] sm:text-5xl lg:text-[3.65rem]">
+                We help first-line responders and agricultural organizations.
+                <span className="mt-2 block italic text-[#1f6b72]">We help the farmer.</span>
               </h1>
               <p className="mt-6 max-w-[38rem] text-lg leading-relaxed text-[#1c1914]/88">
-                One climate-resilience platform. Sign in, then work the desk. Emergency help never
-                waits for an account.
+                One climate-resilience platform. Sign in to the desk. Farmers use SMS and USSD — SOS
+                never waits for an account.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                 {!signedIn && (
@@ -89,7 +85,7 @@ export function MarketingLanding() {
               </div>
             </div>
 
-            <figure className="relative h-44 overflow-hidden border-t border-[#c9bba3] sm:h-56 lg:h-auto lg:min-h-[22rem] lg:border-l lg:border-t-0">
+            <figure className="relative min-h-[12rem] overflow-hidden border-t border-[#c9bba3] lg:min-h-0 lg:border-l lg:border-t-0">
               <img
                 src="/rieraa-basin-map.jpg"
                 alt="Illustrated Omo River flowing from the Ethiopian highlands into Lake Turkana."
@@ -103,87 +99,73 @@ export function MarketingLanding() {
               </figcaption>
             </figure>
           </div>
-          </div>
 
           <section aria-label="How we work" className="border-t border-[#c9bba3]">
             <div className="rieraa-outlook">
               {PHASES.map((phase) => (
                 <div
                   key={phase.label}
-                  className="rieraa-outlook-phase px-4 py-4 text-[#f3ead8] sm:px-6"
+                  className="rieraa-outlook-phase px-4 py-3 text-[#f3ead8] sm:px-8 sm:py-4"
                 >
-                  <p className="rieraa-poster-display text-2xl font-semibold uppercase tracking-[0.08em] sm:text-3xl">
-                    {phase.label}
-                  </p>
-                  <p className="mt-1 text-sm font-semibold tracking-wide">{phase.beat}</p>
+                  <p className="rieraa-poster-display text-xl font-bold sm:text-3xl">{phase.label}</p>
+                  <p className="mt-0.5 text-sm font-semibold tracking-wide">{phase.beat}</p>
                 </div>
               ))}
             </div>
-            <p className="px-4 py-3 text-sm leading-relaxed text-[#1c1914]/80 sm:px-8">
-              Before / During / After is the operating timeline inside the platform — not a maze on
-              this page. After sign-in you pick the stage and the area (Omo–Turkana or Nairobi).
-            </p>
           </section>
+        </div>
 
-          <section className="grid border-t border-[#c9bba3] lg:grid-cols-2">
-            <div className="border-b border-[#c9bba3] px-4 py-8 sm:px-8 lg:border-b-0 lg:border-r">
-              <h2 className="rieraa-poster-display text-4xl font-semibold uppercase tracking-[0.06em] text-[#17324a]">
-                Organizations
-              </h2>
-              <p className="mt-4 max-w-[36rem] text-base leading-relaxed">
-                County disaster offices, NGO responders, and the ALMA desk. Compound risk, sector
-                playbooks, alerts, and who is still unreached — after you sign in.
-              </p>
-              <p className="mt-5 text-sm leading-relaxed text-[#1c1914]/75">
-                County · NGO · responders. Not a list of every livelihood on the basin.
-              </p>
-              <Link
-                to={signedIn ? "/home" : "/login"}
-                className="mt-6 inline-flex h-11 items-center bg-[#17324a] px-5 text-sm font-semibold text-[#f3ead8] hover:bg-[#122738]"
-              >
-                {signedIn ? "Open the desk" : "Sign in to the desk"}
-              </Link>
-            </div>
-            <div className="bg-[#3d6b4a]/10 px-4 py-8 sm:px-8">
-              <h2 className="rieraa-poster-display text-4xl font-semibold uppercase tracking-[0.06em] text-[#1f6b72]">
-                Innovations
-              </h2>
-              <p className="mt-4 max-w-[36rem] text-base leading-relaxed">
-                Builders wiring farmer readiness, SMS / USSD / voice / sign, and new climate tools
-                into the same timeline — not a second product.
-              </p>
-              <p className="mt-5 text-sm leading-relaxed text-[#1c1914]/75">
-                Farmer readiness · last-mile channels · partners. Prep catalog and Sauti / Sign stay
-                inside the stages.
-              </p>
-              <Link
-                to={signedIn ? "/home" : "/signup"}
-                className="mt-6 inline-flex h-11 items-center border border-[#1f6b72] px-5 text-sm font-semibold text-[#1f6b72] hover:bg-[#1f6b72] hover:text-[#f3ead8]"
-              >
-                {signedIn ? "Open the desk" : "Create a workspace"}
-              </Link>
-            </div>
-          </section>
-
-          <footer className="flex flex-wrap items-end justify-between gap-4 border-t border-[#c9bba3] px-4 py-5 sm:px-8">
-            <p className="max-w-xl text-sm leading-relaxed text-[#1c1914]/75">
-              SOS {sosDialCode} is always public. Public stage pages exist as deep links; they are
-              not the front door.
+        <section className="grid border-t border-[#c9bba3] lg:grid-cols-2">
+          <div className="border-b border-[#c9bba3] px-5 py-10 sm:px-10 lg:border-b-0 lg:border-r lg:px-14">
+            <h2 className="rieraa-poster-display text-3xl font-bold text-[#17324a] sm:text-4xl">
+              First-line responders and agricultural organizations
+            </h2>
+            <p className="mt-4 max-w-[36rem] text-base leading-relaxed">
+              County disaster offices, NGO responders, and agri desks. Compound risk, sector
+              playbooks, alerts, and who is still unreached — after you sign in.
             </p>
-            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
-              <Link to="/sos" className="text-[#9b2c1e] underline-offset-4 hover:underline">
-                Open SOS
-              </Link>
-              <Link to="/before" className="text-[#1c1914]/70 underline-offset-4 hover:underline">
-                Public Before
-              </Link>
-              <Link to="/login" className="text-[#17324a] underline-offset-4 hover:underline">
-                Sign in
-              </Link>
-            </div>
-          </footer>
-        </article>
-      </div>
+            <Link
+              to={signedIn ? "/home" : "/login"}
+              className="mt-6 inline-flex h-11 items-center bg-[#17324a] px-5 text-sm font-semibold text-[#f3ead8] hover:bg-[#122738]"
+            >
+              {signedIn ? "Open the desk" : "Sign in to the desk"}
+            </Link>
+          </div>
+          <div className="bg-[#3d6b4a]/10 px-5 py-10 sm:px-10 lg:px-14">
+            <h2 className="rieraa-poster-display text-3xl font-bold text-[#1f6b72] sm:text-4xl">
+              Farmers
+            </h2>
+            <p className="mt-4 max-w-[36rem] text-base leading-relaxed">
+              The demo user we walk. Readiness, SMS / USSD {ussdDialCode}, voice, and sign — on the
+              same Before / During / After timeline, not a second product.
+            </p>
+            <Link
+              to="/phone"
+              className="mt-6 inline-flex h-11 items-center border border-[#1f6b72] px-5 text-sm font-semibold text-[#1f6b72] hover:bg-[#1f6b72] hover:text-[#f3ead8]"
+            >
+              Open the feature phone
+            </Link>
+          </div>
+        </section>
+
+        <footer className="flex flex-wrap items-end justify-between gap-4 border-t border-[#c9bba3] px-5 py-5 sm:px-10">
+          <p className="max-w-xl text-sm leading-relaxed text-[#1c1914]/75">
+            SOS {sosDialCode} is always public. Before / During / After lives inside the platform
+            after sign-in — not as a maze on this page.
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+            <Link to="/sos" className="text-[#9b2c1e] underline-offset-4 hover:underline">
+              Open SOS
+            </Link>
+            <Link to="/before" className="text-[#1c1914]/70 underline-offset-4 hover:underline">
+              Public Before
+            </Link>
+            <Link to="/login" className="text-[#17324a] underline-offset-4 hover:underline">
+              Sign in
+            </Link>
+          </div>
+        </footer>
+      </article>
     </div>
   );
 }

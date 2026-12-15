@@ -40,14 +40,14 @@ export const RIERAA_AUDIENCES: {
 }[] = [
   {
     id: "organizations",
-    label: "Organizations",
-    beat: "County, NGO, responders.",
+    label: "Responders",
+    beat: "First-line and agricultural organizations.",
     role: "county",
   },
   {
     id: "innovations",
-    label: "Innovations",
-    beat: "Builders, farmer readiness, channels.",
+    label: "Farmers",
+    beat: "Readiness, SMS, USSD, voice, sign.",
     role: "farmer",
   },
 ];

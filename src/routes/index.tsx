@@ -7,11 +7,11 @@ import { isFarmerAppHost } from "@/lib/farmer-app";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rieraa — climate resilience for organizations and innovations" },
+      { title: "Rieraa — first-line responders, agricultural organizations, and farmers" },
       {
         name: "description",
         content:
-          "We help organizations and we help innovations. Sign in to the desk. SOS never needs an account.",
+          "We help first-line responders and agricultural organizations. We help the farmer. Sign in to the desk. SOS never needs an account.",
       },
     ],
   }),
