@@ -329,8 +329,15 @@ export function AppShell({
   const { areaId, setAreaId, damCoupled } = useRieraa();
   const navigate = useNavigate();
   const leaveDesk = () => {
+    // Sign out, then hard-leave the desk. Client navigate() races
+    // RequireAuth on this page, which would send organizers to /login.
+    try {
+      sessionStorage.setItem("alma.leave-desk", "1");
+    } catch {
+      // ignore storage errors
+    }
     signOut();
-    void navigate({ to: "/" });
+    window.location.assign("/");
   };
   const pathname = useRouterState({
     select: (s: { location: { pathname: string } }) => s.location.pathname,

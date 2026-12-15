@@ -8,9 +8,17 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (ready && !session) {
-      void navigate({ to: "/login" });
+    if (!ready || session) return;
+    try {
+      if (sessionStorage.getItem("alma.leave-desk") === "1") {
+        sessionStorage.removeItem("alma.leave-desk");
+        void navigate({ to: "/" });
+        return;
+      }
+    } catch {
+      // ignore storage errors
     }
+    void navigate({ to: "/login" });
   }, [ready, session, navigate]);
 
   if (!ready) {
