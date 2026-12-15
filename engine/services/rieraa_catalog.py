@@ -52,6 +52,21 @@ def sign_glosses() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=8)
+def sign_poses() -> dict[str, Any]:
+    return _load("sign_poses.json")
+
+
+PHASE_DEFAULT_INTENT = {
+    "prep": "prep.this_week",
+    "help": "prep.where_help",
+    "sos": "sos.need_help",
+    "policy": "policy.paper_vs_field",
+    "recover": "recover.this_week",
+    "shelter": "shelter.go_named",
+}
+
+
+@lru_cache(maxsize=8)
 def recovery_services() -> dict[str, Any]:
     return _load("recovery_services.json")
 
@@ -252,29 +267,85 @@ def demo_eligibility(
     return audit
 
 
+def _lexicon_for_row(blob: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    table = blob.get("lexicon") or {}
+    out: dict[str, Any] = {}
+    for g in row.get("lexicon_glosses") or []:
+        hit = table.get(str(g).upper())
+        if hit:
+            out[str(g).upper()] = hit
+    return out
+
+
+def _pose_frames(keys: list[str]) -> list[dict[str, Any]]:
+    poses = (sign_poses().get("poses") or {})
+    frames: list[dict[str, Any]] = []
+    for key in keys:
+        row = poses.get(key)
+        if not isinstance(row, dict):
+            continue
+        frames.append(
+            {
+                "key": key,
+                "joints": row.get("joints") or {},
+                "frames": list(row.get("frames") or []),
+            }
+        )
+    return frames
+
+
+def sign_spectrum_coverage() -> dict[str, Any]:
+    blob = sign_glosses()
+    buckets: dict[str, list[str]] = {"before": [], "during": [], "after": []}
+    for row in blob.get("intents") or []:
+        iid = str(row.get("id") or "")
+        for stage in row.get("spectrum") or []:
+            key = str(stage).lower()
+            if key in buckets and iid:
+                buckets[key].append(iid)
+    return {
+        stage: {"count": len(ids), "ids": ids} for stage, ids in buckets.items()
+    }
+
+
 def _sign_row(row: dict[str, Any], *, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     blob = sign_glosses()
+    pose_keys = list(row.get("pose") or [])
     out = {
         "ok": True,
         "caption": row.get("caption") or "",
         "gloss": row.get("gloss") or "",
-        "pose": list(row.get("pose") or []),
+        "pose": pose_keys,
+        "pose_frames": _pose_frames(pose_keys),
         "phase": row.get("phase"),
+        "spectrum": list(row.get("spectrum") or []),
         "intent_id": row.get("intent_id") or row.get("id"),
+        "lexicon": _lexicon_for_row(blob, row),
         "honesty": blob.get("honesty"),
         "data_quality": blob.get("data_quality"),
+        "not_certified_interpreter": True,
         "avatar": blob.get("avatar") or {
             "kind": "keyed_illustration",
             "not_neural_asl": True,
         },
+        "citations": blob.get("citations") or [],
+        "pose_schema": sign_poses().get("schema"),
     }
     if extra:
         out.update(extra)
     return out
 
 
-def sign_for_tier(tier: str) -> dict[str, Any]:
+def sign_for_tier(tier: str, phase: str | None = None) -> dict[str, Any]:
     blob = sign_glosses()
+    phase_l = (phase or "").strip().lower()
+    default_id = PHASE_DEFAULT_INTENT.get(phase_l)
+    if default_id:
+        hit = sign_for_intent(default_id)
+        if hit.get("ok"):
+            hit["tier"] = (tier or "watch").lower()
+            hit["phase"] = phase_l or hit.get("phase")
+            return hit
     key = (tier or "watch").lower()
     if key not in blob.get("by_tier", {}):
         key = "watch"
@@ -284,15 +355,33 @@ def sign_for_tier(tier: str) -> dict[str, Any]:
 
 def sign_intents(*, phase: str | None = None) -> dict[str, Any]:
     blob = sign_glosses()
+    poses = sign_poses()
     intents = list(blob.get("intents") or [])
     if phase:
         want = (phase or "").strip().lower()
-        intents = [i for i in intents if str(i.get("phase") or "") == want]
+        intents = [
+            i
+            for i in intents
+            if str(i.get("phase") or "") == want
+            or want in (i.get("chips") or [])
+            or want in (i.get("spectrum") or [])
+        ]
+    pose_map = {
+        key: {"joints": (val or {}).get("joints") or {}, "frames": (val or {}).get("frames") or []}
+        for key, val in (poses.get("poses") or {}).items()
+        if isinstance(val, dict)
+    }
     return {
         "ok": True,
         "intents": intents,
+        "pose_map": pose_map,
+        "pose_schema": poses.get("schema"),
+        "lexicon": blob.get("lexicon") or {},
+        "citations": blob.get("citations") or [],
+        "spectrum": sign_spectrum_coverage(),
         "honesty": blob.get("honesty"),
         "data_quality": blob.get("data_quality"),
+        "not_certified_interpreter": True,
         "avatar": blob.get("avatar"),
     }
 
@@ -319,8 +408,11 @@ def sign_match(query: str) -> dict[str, Any]:
         return {
             "ok": False,
             "matched": False,
+            "refused": True,
             "honesty": blob.get("honesty"),
-            "note": "Empty query — pick a catalog intent.",
+            "data_quality": blob.get("data_quality"),
+            "not_certified_interpreter": True,
+            "note": "Empty query — pick a catalog intent. We do not invent ASL.",
         }
     best: dict[str, Any] | None = None
     best_score = 0
@@ -344,12 +436,16 @@ def sign_match(query: str) -> dict[str, Any]:
         return {
             "ok": True,
             "matched": False,
+            "refused": True,
             "honesty": blob.get("honesty"),
             "data_quality": blob.get("data_quality"),
+            "not_certified_interpreter": True,
+            "citations": blob.get("citations") or [],
             "note": "No catalog sign for this wording — caption only. We do not invent ASL.",
         }
     return {
         **_sign_row(dict(best)),
         "matched": True,
+        "refused": False,
         "match_score": best_score,
     }

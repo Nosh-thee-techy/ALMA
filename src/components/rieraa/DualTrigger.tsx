@@ -1,4 +1,5 @@
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import type { LiveBasin } from "@/lib/alma-engine";
 
 export function DualTrigger({
@@ -21,6 +22,7 @@ export function DualTrigger({
           </p>
           <p className="mt-2 text-2xl font-bold tracking-tight">{rain.label}</p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{rain.detail}</p>
+          <SignSpeak intentId="alert.rain_only" caption={rain.detail} className="mt-4" />
         </div>
         <div className="border-t border-border/70 px-6 py-4 sm:px-8">
           <HonestyNote>
@@ -50,6 +52,11 @@ export function DualTrigger({
         </div>
       </div>
       <div className="border-t border-border/70 px-6 py-4 sm:px-8">
+        <SignSpeak
+          intentId="alert.dual_trigger"
+          caption={`${rain.label}. ${dam.label}.`}
+          className="mb-4"
+        />
         <HonestyNote>
           {isLive
             ? "Same compound-risk number as the county desk. Open-Meteo rain is live; dam is estimated unless a partner feed is wired."

@@ -11,6 +11,7 @@ from services.ussd_locale import localize_action, main_menu
 class CatalogTests(unittest.TestCase):
     def setUp(self) -> None:
         rieraa_catalog.sign_glosses.cache_clear()
+        rieraa_catalog.sign_poses.cache_clear()
 
     def test_policy_is_seeded_demo(self):
         blob = rieraa_catalog.policy_projects()
@@ -60,17 +61,50 @@ class CatalogTests(unittest.TestCase):
         out = rieraa_catalog.sign_for_tier("severe")
         self.assertIn("MOVE", out["gloss"])
         self.assertTrue(out.get("pose"))
-        self.assertEqual(out.get("data_quality"), "seeded_demo")
+        self.assertEqual(out.get("data_quality"), "catalog_mapped_not_extracted")
         self.assertTrue((out.get("avatar") or {}).get("not_neural_asl"))
+        self.assertTrue(out.get("pose_frames"))
+        cites = {c["id"] for c in (out.get("citations") or [])}
+        self.assertTrue({"how2sign", "asl_citizen", "wlasl", "openasl", "asl_lex"}.issubset(cites))
 
-    def test_sign_intents_cover_phases(self):
+    def test_sign_intents_cover_before_during_after(self):
         blob = rieraa_catalog.sign_intents()
         phases = {i["phase"] for i in blob["intents"]}
-        self.assertGreaterEqual(len(blob["intents"]), 12)
-        self.assertTrue({"alert", "prep", "sos", "policy"}.issubset(phases))
+        self.assertGreaterEqual(len(blob["intents"]), 28)
+        self.assertTrue({"alert", "prep", "sos", "policy", "shelter", "recover", "help"}.issubset(phases))
+        spec = blob["spectrum"]
+        self.assertGreaterEqual(spec["before"]["count"], 8)
+        self.assertGreaterEqual(spec["during"]["count"], 10)
+        self.assertGreaterEqual(spec["after"]["count"], 8)
         sos = rieraa_catalog.sign_for_intent("sos.need_help")
         self.assertTrue(sos.get("ok"))
         self.assertIn("HELP", sos["gloss"])
+        for needed in (
+            "prep.where_help",
+            "alert.dual_trigger",
+            "shelter.go_named",
+            "recover.eligibility_not_pay",
+            "recover.where_help",
+        ):
+            self.assertTrue(rieraa_catalog.sign_for_intent(needed).get("ok"), needed)
+
+    def test_sign_phase_defaults_to_prep_not_watch(self):
+        out = rieraa_catalog.sign_for_tier("watch", phase="prep")
+        self.assertEqual(out.get("intent_id"), "prep.this_week")
+
+    def test_sign_poses_follow_openpose_schema(self):
+        poses = rieraa_catalog.sign_poses()
+        self.assertEqual(poses["schema"]["name"], "openpose_body25_upper8")
+        help_pose = poses["poses"]["help"]
+        kpts = help_pose["frames"][0]["kpts"]
+        self.assertEqual(len(kpts), 8)
+        self.assertIn("joints", help_pose)
+        self.assertIn("not extracted", (poses.get("honesty") or "").lower())
+
+    def test_sign_lexicon_does_not_mint_ussd(self):
+        lex = rieraa_catalog.sign_glosses()["lexicon"]
+        self.assertTrue(lex["USSD"]["fingerspell"])
+        self.assertIsNone(lex["USSD"]["how2sign"])
 
     def test_sign_match_does_not_invent(self):
         hit = rieraa_catalog.sign_match("I need SOS help now")
@@ -78,6 +112,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(hit.get("intent_id") or hit.get("id"), "sos.need_help")
         miss = rieraa_catalog.sign_match("quantum entanglement recipe")
         self.assertFalse(miss.get("matched"))
+        self.assertTrue(miss.get("refused"))
         self.assertIn("do not invent", (miss.get("note") or "").lower())
 
     def test_nearest_shelter_prefers_open(self):

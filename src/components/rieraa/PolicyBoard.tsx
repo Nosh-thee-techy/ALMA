@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,7 @@ export function PolicyBoard({
         </div>
         <HonestyNote>{honesty}</HonestyNote>
       </div>
+      <SignSpeak intentId="policy.paper_vs_field" className="mt-5" />
 
       {ordered.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">

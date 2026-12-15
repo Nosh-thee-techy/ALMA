@@ -1,4 +1,5 @@
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { cn } from "@/lib/utils";
 
 export type WhyNoRainsData = {
@@ -47,6 +48,14 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
   const kind = why?.kind || "offline";
   const dry = kind === "non_occurrence";
   const means = why?.drought?.whatThisMeans?.slice(0, 2) || [];
+  const signIntent =
+    kind === "non_occurrence"
+      ? "alert.rain_not_arrived"
+      : why?.prep_help?.where_to_get_help
+        ? "prep.where_help"
+        : "prep.this_week";
+  const signCaption =
+    why?.prep_help?.situation_label || why?.headline || why?.body || why?.prep_help?.next_moves?.[0];
 
   return (
     <section
@@ -61,6 +70,7 @@ export function WhyNoRains({ why }: { why: WhyNoRainsData | null }) {
           <h2 className="mt-4 max-w-[18ch] text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
             {why?.prep_help?.situation_label || why?.headline || "Reading the catchment…"}
           </h2>
+          <SignSpeak intentId={signIntent} caption={signCaption} className="mt-5" />
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             {why?.body}
           </p>

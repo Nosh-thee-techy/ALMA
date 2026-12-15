@@ -1,4 +1,5 @@
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 
 export type AetherisZone = {
   id: string;
@@ -26,6 +27,7 @@ export function CorroborationCard({
       <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
         {rule || "Rainfall alone cannot open a corroboration trigger. Sandbox / testnet — not Sentinel-1."}
       </p>
+      <SignSpeak intentId="aetheris.sandbox" caption={rule || note} className="mt-5" />
       {zone ? (
         <div className="mt-6 overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/90">
           <div className="grid sm:grid-cols-2">

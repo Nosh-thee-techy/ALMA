@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import type { RieraaRole } from "@/lib/rieraa";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,14 @@ export function ShelterBoard({
         Seeded occupancy for this demo. Not a live Red Cross feed. If this ward is full, use the next
         open hall — not a guessed GPS pin.
       </p>
+      <SignSpeak
+        intentId={
+          ordered.some((s) => String(s.status).toUpperCase() === "FULL")
+            ? "shelter.full_next"
+            : "shelter.go_named"
+        }
+        className="mt-5"
+      />
       {ordered.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
           No seeded shelter loaded. Engine may be offline.

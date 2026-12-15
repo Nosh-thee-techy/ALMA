@@ -55,6 +55,22 @@ const POSES: Record<string, Partial<Joints>> = {
   goods: { lShoulder: -45, rShoulder: 45, lHand: "fist", rHand: "fist" },
   soon: { rShoulder: 40, rHand: "point", mouth: "speak" },
   normal: { ...REST, mouth: "smile" },
+  unknown: { rShoulder: 25, rElbow: -30, rHand: "open", headTilt: 8, mouth: "concern" },
+  recover: { lShoulder: -25, rShoulder: 35, lHand: "flat", rHand: "open", mouth: "speak" },
+  prove: { lShoulder: -20, lHand: "flat", rShoulder: 30, rHand: "point", mouth: "speak" },
+  dam: { lShoulder: -10, rShoulder: 50, lHand: "flat", rHand: "flat" },
+  radar: { rShoulder: 70, rElbow: -40, rHand: "open", headTilt: -6 },
+  pay: { rShoulder: 20, rHand: "flat", lHand: "fist", mouth: "concern" },
+  flag: { rShoulder: 85, rElbow: -15, rHand: "fist", mouth: "speak" },
+  hall: { lShoulder: -20, rShoulder: 20, lHand: "flat", rHand: "flat" },
+  next: { rShoulder: 55, rHand: "point", mouth: "speak" },
+  full: { lShoulder: -15, rShoulder: 15, lHand: "flat", rHand: "flat", mouth: "concern" },
+  go: { rShoulder: 75, rElbow: 5, rHand: "point" },
+  need: { rShoulder: 35, rHand: "fist", mouth: "concern" },
+  wait: { lShoulder: 5, rShoulder: 5, lHand: "flat", rHand: "flat" },
+  after: { rShoulder: 45, rHand: "point", headTilt: 4 },
+  government: { rShoulder: 50, rElbow: -25, rHand: "fist", mouth: "speak" },
+  where: { rShoulder: 45, rElbow: -50, rHand: "open", headTilt: 10, mouth: "speak" },
 };
 
 function tokenPoses(gloss: string, pose?: string[]): string[] {
@@ -122,10 +138,14 @@ function Hand({
 export function SignAvatar({
   gloss,
   pose,
+  poseMap,
+  size = "full",
   className,
 }: {
   gloss: string;
   pose?: string[];
+  poseMap?: Record<string, Partial<Joints> | undefined>;
+  size?: "full" | "inline";
   className?: string;
 }) {
   const sequence = useMemo(() => {
@@ -133,7 +153,8 @@ export function SignAvatar({
     return keys.length ? keys : ["rest"];
   }, [gloss, pose]);
   const [idx, setIdx] = useState(0);
-  const joints = mergePose(sequence[idx % sequence.length] || "rest");
+  const key = sequence[idx % sequence.length] || "rest";
+  const joints = { ...mergePose(key), ...(poseMap?.[key] || {}) };
   const reduced =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -156,7 +177,12 @@ export function SignAvatar({
 
   return (
     <div className={cn("relative", className)}>
-      <svg viewBox="0 0 200 280" className="h-56 w-44" role="img" aria-hidden>
+      <svg
+        viewBox="0 0 200 280"
+        className={size === "inline" ? "h-28 w-24" : "h-56 w-44"}
+        role="img"
+        aria-hidden
+      >
         <ellipse cx="100" cy="268" rx="52" ry="8" fill="currentColor" opacity="0.15" />
         {/* legs */}
         <rect x="78" y="188" width="16" height="62" rx="8" fill="#2c241c" />

@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { engineBaseUrl } from "@/lib/alma-engine";
+import { matchSignQuery } from "@/lib/sign-catalog";
+import { useRieraa } from "@/lib/rieraa";
 import { cn } from "@/lib/utils";
 
 type Mode = "readiness" | "phone" | "explain";
 
-type Msg = { role: "you" | "alma"; text: string; source?: string };
+type Msg = { role: "you" | "alma"; text: string; source?: string; signIntent?: string | null };
 
 const PROMPTS: { label: string; text: string; mode: Mode }[] = [
   {
@@ -43,6 +46,7 @@ export function AskAlma({
   role?: string;
   defaultMode?: Mode;
 }) {
+  const { signOn } = useRieraa();
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<Mode>(defaultMode);
   const [busy, setBusy] = useState(false);
@@ -50,6 +54,7 @@ export function AskAlma({
     {
       role: "alma",
       text: `Ask about ${wardName}: what you should do, where to get help (KALRO / county / NDMA — seeded, not a live API), or what the seeded ELMA cards say. I will say unknown instead of inventing IFMIS.`,
+      signIntent: "prep.ask_week",
     },
   ]);
 
@@ -73,12 +78,19 @@ export function AskAlma({
         }),
       });
       const json = (await res.json()) as { reply?: string; source?: string };
+      const text = json.reply || "Engine offline — I cannot read seeded cards right now.";
+      let signIntent: string | null = null;
+      if (signOn) {
+        const mapped = await matchSignQuery(text);
+        signIntent = mapped.matched ? mapped.intent_id || mapped.id || null : null;
+      }
       setMessages((m) => [
         ...m,
         {
           role: "alma",
-          text: json.reply || "Engine offline — I cannot read seeded cards right now.",
+          text,
           source: json.source,
+          signIntent,
         },
       ]);
     } catch {
@@ -130,6 +142,13 @@ export function AskAlma({
                 <span className="mt-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
                   {m.source}
                 </span>
+              ) : null}
+              {m.role === "alma" ? (
+                <SignSpeak
+                  intentId={m.signIntent || undefined}
+                  caption={m.text}
+                  className="mt-2"
+                />
               ) : null}
             </p>
           ))}

@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { AlmaLogo } from "@/components/turkana/AlmaLogo";
 import { engineBaseUrl } from "@/lib/alma-engine";
-import { RIERAA_WARDS } from "@/lib/rieraa";
+import { RIERAA_WARDS, useRieraa } from "@/lib/rieraa";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/sos")({
 });
 
 function SosPage() {
+  const { signOn } = useRieraa();
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]["id"]>("flooding");
   const [wardId, setWardId] = useState("");
   const [phone, setPhone] = useState("");
@@ -92,6 +94,14 @@ function SosPage() {
           Tell us what is happening. County responders see this on the desk. You can also dial{" "}
           <span className="font-bold">*384*96429#</span> or USSD {ussdDialCode}.
         </p>
+        {signOn ? (
+          <SignSpeak
+            intentId={done ? "sos.responders_notified" : "sos.need_help"}
+            caption={done || undefined}
+            tone="on-sos"
+            className="mx-auto mt-6 max-w-md"
+          />
+        ) : null}
 
         {done ? (
           <div className="mt-10 rounded-[1.75rem] bg-white p-7 text-risk-severe shadow-lg">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import type { RieraaRole } from "@/lib/rieraa";
 import { roleLine } from "@/lib/rieraa-copy";
@@ -142,6 +143,19 @@ export function PrepList({
           </a>{" "}
           — this public list does not log you in.
         </p>
+      ) : null}
+
+      <SignSpeak
+        intentId={phase === "recover" ? "recover.this_week" : "prep.this_week"}
+        caption={prep?.playbook_line || heading}
+        className="mt-6"
+      />
+      {prep?.where_to_get_help?.line ? (
+        <SignSpeak
+          intentId={phase === "recover" ? "recover.where_help" : "prep.where_help"}
+          caption={prep.where_to_get_help.line}
+          className="mt-3"
+        />
       ) : null}
 
       {prep?.playbook_line ? (

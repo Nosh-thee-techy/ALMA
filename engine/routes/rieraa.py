@@ -199,12 +199,17 @@ def aetheris_status(ward_id: str | None = None):
 
 
 @router.get("/api/accessibility/sign")
-def sign_layer(tier: str = "watch", intent: str | None = None, q: str | None = None):
+def sign_layer(
+    tier: str = "watch",
+    intent: str | None = None,
+    q: str | None = None,
+    phase: str | None = None,
+):
     if intent:
         return rieraa_catalog.sign_for_intent(intent)
     if q:
         return rieraa_catalog.sign_match(q)
-    return rieraa_catalog.sign_for_tier(tier)
+    return rieraa_catalog.sign_for_tier(tier, phase=phase)
 
 
 @router.get("/api/accessibility/sign/catalog")

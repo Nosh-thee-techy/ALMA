@@ -1,4 +1,5 @@
 import { HonestyNote } from "@/components/rieraa/EngineChip";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 
 type Flag = { id?: number; project_id?: string; reason?: string; description?: string; ward_id?: string };
 type Eligibility = {
@@ -38,6 +39,12 @@ export function VerificationAudit({
           Parametric eligibility is a Boolean for county/NGO dispatch. Readiness weights stay 40 / 35 / 25
           — operational, never credit.
         </p>
+        <SignSpeak
+          intentId="recover.eligibility_not_pay"
+          caption={eligibility?.note || eligibility?.honesty}
+          className="mt-5"
+        />
+        <SignSpeak intentId="recover.prove" className="mt-3" />
       </div>
 
       <div className="overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/90 p-6 sm:p-8">

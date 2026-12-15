@@ -19,7 +19,7 @@ export const ENGINE_ATTRIBUTIONS = [
   {
     id: "sign",
     name: "Sign layer",
-    job: "Glosses, captions, avatar — not a separate app",
+    job: "ASL catalog + captions across Before / During / After — not a certified interpreter",
   },
 ] as const;
 
