@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HonestyNote } from "@/components/rieraa/EngineChip";
 import { PrepList } from "@/components/rieraa/PrepList";
-import { RieraaShell } from "@/components/rieraa/RieraaShell";
+import { StageGate } from "@/components/rieraa/StageGate";
 import { SignLayer } from "@/components/rieraa/SignLayer";
+import { SignSpeak } from "@/components/rieraa/SignSpeak";
 import { VerificationAudit } from "@/components/rieraa/VerificationAudit";
 import { engineBaseUrl } from "@/lib/alma-engine";
 import { useRieraa } from "@/lib/rieraa";
@@ -14,9 +15,9 @@ export const Route = createFileRoute("/after")({
     meta: [{ title: "After — Rieraa" }],
   }),
   component: () => (
-    <RieraaShell engines={["alma", "elma", "aetheris"]}>
+    <StageGate engines={["alma", "elma", "aetheris", "sign"]}>
       <AfterBody />
-    </RieraaShell>
+    </StageGate>
   ),
 });
 
@@ -66,12 +67,13 @@ function AfterBody() {
         <p className="mt-4 text-base font-medium">{roleLine(role, "after")}</p>
       </header>
 
-      <SignLayer tier="watch" visible={signOn} phase="policy" />
+      <SignLayer tier="watch" visible={signOn} phase="recover" />
 
       <PrepList role={role || "farmer"} phase="recover" wardId={wardId} />
 
       <section>
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What to do next</h2>
+        <SignSpeak intentId="recover.where_help" className="mt-5" />
         {services.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">
             No recovery pointers for this role yet — pick a role, or skip for the general county line.

@@ -18,6 +18,8 @@ export type RieraaRole =
   | "county"
   | "verifier";
 
+export type RieraaAudience = "organizations" | "innovations";
+
 export type RieraaStage = "before" | "during" | "after";
 export type RieraaChannel = "voice" | "text" | "sign";
 
@@ -29,6 +31,31 @@ export const RIERAA_ROLES: { id: RieraaRole; label: string; short: string }[] = 
   { id: "county", label: "County / responder", short: "County" },
   { id: "verifier", label: "Verifier / insurer", short: "Verifier" },
 ];
+
+export const RIERAA_AUDIENCES: {
+  id: RieraaAudience;
+  label: string;
+  beat: string;
+  role: RieraaRole;
+}[] = [
+  {
+    id: "organizations",
+    label: "Organizations",
+    beat: "County, NGO, responders.",
+    role: "county",
+  },
+  {
+    id: "innovations",
+    label: "Innovations",
+    beat: "Builders, farmer readiness, channels.",
+    role: "farmer",
+  },
+];
+
+export function audienceForRole(role: RieraaRole | null): RieraaAudience | null {
+  if (!role) return null;
+  return role === "county" || role === "verifier" ? "organizations" : "innovations";
+}
 
 export const RIERAA_STAGES: { id: RieraaStage; label: string; beat: string }[] = [
   { id: "before", label: "Before", beat: "Learn. Prepare. Ask why." },
@@ -105,7 +132,9 @@ function readPrefs(): Prefs {
 
 type Ctx = Prefs & {
   ready: boolean;
+  audience: RieraaAudience | null;
   setRole: (role: RieraaRole | null) => void;
+  setAudience: (audience: RieraaAudience) => void;
   skipRole: () => void;
   setStage: (stage: RieraaStage) => void;
   setChannel: (channel: RieraaChannel) => void;
@@ -146,7 +175,12 @@ export function RieraaProvider({ children }: { children: ReactNode }) {
       hazardMode: hazardModeForArea(prefs.areaId),
       damCoupled: isDamCoupledArea(prefs.areaId),
       signOn: prefs.channel === "sign",
+      audience: audienceForRole(prefs.role),
       setRole: (role) => persist({ ...prefs, role, skippedRole: role === null }),
+      setAudience: (audience) => {
+        const row = RIERAA_AUDIENCES.find((a) => a.id === audience);
+        persist({ ...prefs, role: row?.role ?? "farmer", skippedRole: false });
+      },
       skipRole: () => persist({ ...prefs, role: null, skippedRole: true }),
       setStage: (stage) => persist({ ...prefs, stage }),
       setChannel: (channel) => persist({ ...prefs, channel }),

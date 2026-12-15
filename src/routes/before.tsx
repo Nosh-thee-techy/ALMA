@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AskAlma } from "@/components/rieraa/AskAlma";
 import { PolicyBoard, type PolicyProject } from "@/components/rieraa/PolicyBoard";
 import { PrepList } from "@/components/rieraa/PrepList";
-import { RieraaShell } from "@/components/rieraa/RieraaShell";
+import { StageGate } from "@/components/rieraa/StageGate";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { WhyNoRains, type WhyNoRainsData } from "@/components/rieraa/WhyNoRains";
 import { engineBaseUrl } from "@/lib/alma-engine";
@@ -15,9 +15,9 @@ export const Route = createFileRoute("/before")({
     meta: [{ title: "Before — Rieraa" }],
   }),
   component: () => (
-    <RieraaShell engines={["alma", "elma"]}>
+    <StageGate engines={["alma", "elma", "sign"]}>
       <BeforeBody />
-    </RieraaShell>
+    </StageGate>
   ),
 });
 

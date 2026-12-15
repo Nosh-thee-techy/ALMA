@@ -35,14 +35,20 @@ import {
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth, roleLabels } from "@/lib/auth";
-import { useRieraa } from "@/lib/rieraa";
-import { isOperatingAreaId, pilots, type PilotId } from "@/lib/turkana-data";
+import { RIERAA_AREAS, RIERAA_CHANNELS, useRieraa, type RieraaStage } from "@/lib/rieraa";
+import { isDamCoupledArea, isOperatingAreaId, pilots, type PilotId, type OperatingAreaId } from "@/lib/turkana-data";
 import { cn } from "@/lib/utils";
+
+const DESK_STAGES = [
+  { to: "/before", id: "before", label: "Before", beat: "Prepare" },
+  { to: "/during", id: "during", label: "During", beat: "Respond" },
+  { to: "/after", id: "after", label: "After", beat: "Recover" },
+] as const;
 
 const SIDEBAR_COLLAPSE_KEY = "alma_sidebar_collapsed";
 
 const nav = [
-  { to: "/", label: "Rieraa", hint: "Public Before / During / After", icon: Layers, damOnly: false },
+  { to: "/", label: "Public site", hint: "Marketing landing", icon: Layers, damOnly: false },
   { to: "/sos", label: "SOS", hint: "Never behind login", icon: MessageSquareWarning, damOnly: false },
   { to: "/home", label: "Home", hint: "Green / yellow / red + actions", icon: LayoutDashboard, damOnly: false },
   { to: "/dam", label: "Dam", hint: "Gibe III metrics + charts", icon: Dam, damOnly: true },
@@ -125,6 +131,72 @@ function NavLinks({
         );
       })}
     </nav>
+  );
+}
+
+function DeskTimeline() {
+  const pathname = useRouterState({
+    select: (s: { location: { pathname: string } }) => s.location.pathname,
+  });
+  const { setStage, areaId, setAreaId, channel, setChannel } = useRieraa();
+
+  return (
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <nav aria-label="Operating timeline" className="grid flex-1 grid-cols-3 gap-1.5">
+        {DESK_STAGES.map((s) => {
+          const on = pathname === s.to;
+          return (
+            <Link
+              key={s.id}
+              to={s.to}
+              onClick={() => setStage(s.id as RieraaStage)}
+              className={cn(
+                "rounded-lg border px-3 py-2.5 transition-colors",
+                on
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-card hover:border-foreground/40",
+              )}
+            >
+              <p className="text-sm font-bold leading-none">{s.label}</p>
+              <p className={cn("mt-1 text-xs", on ? "opacity-80" : "text-muted-foreground")}>
+                {s.beat}
+              </p>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 rounded-full border border-border bg-card p-1">
+          {RIERAA_CHANNELS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setChannel(c.id)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-bold",
+                channel === c.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <label className="min-w-[12rem]">
+          <span className="sr-only">Operating area</span>
+          <select
+            value={areaId}
+            onChange={(e) => setAreaId(e.target.value as OperatingAreaId)}
+            className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-bold"
+          >
+            {RIERAA_AREAS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.short} · {isDamCoupledArea(a.id) ? "rain + dam" : "rain only"}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </div>
   );
 }
 
@@ -422,6 +494,7 @@ export function AppShell({
               : "mx-auto max-w-5xl px-4 py-5 sm:px-6",
           )}
         >
+          {!fullBleed ? <DeskTimeline /> : null}
           {activePilot.active ? (
             children
           ) : (

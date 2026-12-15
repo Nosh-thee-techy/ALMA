@@ -6,11 +6,12 @@ import { EngineStrip } from "@/components/rieraa/EngineChip";
 import { SosFab } from "@/components/rieraa/SosFab";
 import {
   RIERAA_AREAS,
+  RIERAA_AUDIENCES,
   RIERAA_CHANNELS,
-  RIERAA_ROLES,
   RIERAA_STAGES,
   useRieraa,
   wardsForArea,
+  type RieraaAudience,
   type RieraaStage,
 } from "@/lib/rieraa";
 import type { OperatingAreaId } from "@/lib/turkana-data";
@@ -28,10 +29,10 @@ export function RieraaShell({
   landing?: boolean;
 }) {
   const {
-    role,
+    audience,
     skippedRole,
     skipRole,
-    setRole,
+    setAudience,
     stage,
     setStage,
     channel,
@@ -120,35 +121,38 @@ export function RieraaShell({
       {!landing ? (
       <div className="relative z-[1] mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-          Who is this for
+          Who this stage is for
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {RIERAA_ROLES.map((r) => (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {RIERAA_AUDIENCES.map((a) => (
             <button
-              key={r.id}
+              key={a.id}
               type="button"
-              onClick={() => setRole(r.id)}
+              onClick={() => setAudience(a.id as RieraaAudience)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
-                role === r.id
+                "rounded-xl border px-4 py-3 text-left transition-colors",
+                audience === a.id
                   ? "border-foreground bg-foreground text-background"
-                  : "border-border/80 bg-card/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+                  : "border-border/80 bg-card/70 hover:border-foreground/40",
               )}
             >
-              {r.short}
+              <p className="text-sm font-bold">{a.label}</p>
+              <p className={cn("mt-0.5 text-xs", audience === a.id ? "opacity-80" : "text-muted-foreground")}>
+                {a.beat}
+              </p>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={skipRole}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-xs font-bold",
-              skippedRole && !role ? "text-foreground underline" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Skip
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={skipRole}
+          className={cn(
+            "mt-2 rounded-full px-1 py-1 text-xs font-bold",
+            skippedRole && !audience ? "text-foreground underline" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          Skip
+        </button>
 
         <div className="mt-3 flex flex-wrap gap-2 sm:hidden">
           <select
@@ -263,8 +267,8 @@ export function RieraaShell({
             <Link to="/phone" className="text-primary underline-offset-4 hover:underline">
               Feature phone
             </Link>
-            <Link to="/home" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-              County desk
+            <Link to="/login" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Sign in
             </Link>
             <Link to="/sos" className="text-risk-severe underline-offset-4 hover:underline">
               SOS

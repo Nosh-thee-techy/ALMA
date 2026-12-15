@@ -1,10 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AlmaLogo } from "@/components/turkana/AlmaLogo";
-import { ThemeToggle } from "@/components/turkana/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
@@ -23,21 +19,20 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-10">
-      <div className="mx-auto mb-3 flex max-w-md justify-end">
-        <ThemeToggle collapsed />
-      </div>
-      <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <AlmaLogo className="h-12 w-12 rounded-xl object-cover" />
+    <div className="rieraa-auth-sheet flex min-h-screen items-center px-4 py-10">
+      <div className="mx-auto max-w-md overflow-hidden rounded-[2px] ring-1 ring-[#1c1914]/12">
+        <div className="flex items-center gap-3 bg-[#17324a] px-5 py-4 text-[#f3ead8]">
+          <AlmaLogo className="h-11 w-11 rounded-sm object-cover ring-1 ring-white/20" />
           <div>
-            <h1 className="text-xl font-bold">Sign in to ALMA</h1>
-            <p className="text-sm text-muted-foreground">Operator desk for Omo–Turkana</p>
+            <h1 className="font-[family-name:var(--font-poster)] text-2xl font-semibold uppercase tracking-[0.08em]">
+              Sign in
+            </h1>
+            <p className="text-sm text-[#f3ead8]/80">Work email and organization. Then the desk.</p>
           </div>
         </div>
 
         <form
-          className="mt-6 space-y-4"
+          className="space-y-4 bg-[#efe6d4] px-5 py-6"
           onSubmit={(e) => {
             e.preventDefault();
             const ok = signIn(email, orgName);
@@ -49,35 +44,60 @@ function LoginPage() {
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="email">Work email</Label>
-            <Input
+            <label htmlFor="email" className="text-sm font-semibold text-[#17324a]">
+              Work email
+            </label>
+            <input
               id="email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className="h-11 w-full border border-[#c9bba3] bg-white px-3 text-[#1c1914] outline-none focus:border-[#17324a] focus:ring-2 focus:ring-[#17324a]"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="org">Organization</Label>
-            <Input id="org" required value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+            <label htmlFor="org" className="text-sm font-semibold text-[#17324a]">
+              Organization
+            </label>
+            <input
+              id="org"
+              required
+              autoComplete="organization"
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              className="h-11 w-full border border-[#c9bba3] bg-white px-3 text-[#1c1914] outline-none focus:border-[#17324a] focus:ring-2 focus:ring-[#17324a]"
+            />
           </div>
-          {error && <p className="text-sm font-bold text-risk-severe">{error}</p>}
-          <Button
+          {error && <p className="text-sm font-semibold text-[#9b2c1e]">{error}</p>}
+          <button
             type="submit"
-            className="w-full bg-act font-bold text-act-foreground hover:bg-act/90"
+            className="h-11 w-full bg-[#17324a] font-semibold text-[#f3ead8] hover:bg-[#122738]"
           >
             Sign in
-          </Button>
+          </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-muted-foreground">
+        <p className="border-t border-[#c9bba3] bg-[#efe6d4] px-5 py-4 text-center text-sm text-[#1c1914]/75">
           New organization?{" "}
-          <Link to="/signup" className="font-bold text-primary">
+          <Link to="/signup" className="font-semibold text-[#17324a] underline underline-offset-4">
             Create a workspace
           </Link>
+          <span className="mt-2 block">
+            Emergency?{" "}
+            <Link to="/sos" className="font-semibold text-[#9b2c1e] underline underline-offset-4">
+              Open SOS
+            </Link>{" "}
+            — no login.
+          </span>
         </p>
       </div>
+      <p className="mx-auto mt-5 max-w-md text-center text-sm text-[#1c1914]/65">
+        <Link to="/" className="underline underline-offset-4">
+          Back to Rieraa
+        </Link>
+      </p>
     </div>
   );
 }

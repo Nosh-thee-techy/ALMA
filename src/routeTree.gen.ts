@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AfterRouteImport } from './routes/after'
 import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as BeforeRouteImport } from './routes/before'
 import { Route as CommunitiesRouteImport } from './routes/communities'
 import { Route as CompoundRouteImport } from './routes/compound'
@@ -42,6 +43,11 @@ const AfterRoute = AfterRouteImport.update({
 const AlertsRoute = AlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BeforeRoute = BeforeRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/app': typeof AppRoute
   '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/app': typeof AppRoute
   '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/after': typeof AfterRoute
   '/alerts': typeof AlertsRoute
+  '/app': typeof AppRoute
   '/before': typeof BeforeRoute
   '/communities': typeof CommunitiesRoute
   '/compound': typeof CompoundRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/after'
     | '/alerts'
+    | '/app'
     | '/before'
     | '/communities'
     | '/compound'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/'
     | '/after'
     | '/alerts'
+    | '/app'
     | '/before'
     | '/communities'
     | '/compound'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/'
     | '/after'
     | '/alerts'
+    | '/app'
     | '/before'
     | '/communities'
     | '/compound'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AfterRoute: typeof AfterRoute
   AlertsRoute: typeof AlertsRoute
+  AppRoute: typeof AppRoute
   BeforeRoute: typeof BeforeRoute
   CommunitiesRoute: typeof CommunitiesRoute
   CompoundRoute: typeof CompoundRoute
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts'
       fullPath: '/alerts'
       preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/before': {
@@ -419,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AfterRoute: AfterRoute,
   AlertsRoute: AlertsRoute,
+  AppRoute: AppRoute,
   BeforeRoute: BeforeRoute,
   CommunitiesRoute: CommunitiesRoute,
   CompoundRoute: CompoundRoute,

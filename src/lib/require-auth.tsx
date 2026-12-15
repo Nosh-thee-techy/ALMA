@@ -2,14 +2,14 @@ import { useAuth } from "@/lib/auth";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-/** Wrap operator pages — guests go to the public landing, not into the desk. */
+/** Wrap operator pages — guests sign in, then see the desk. */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, ready } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (ready && !session) {
-      void navigate({ to: "/" });
+      void navigate({ to: "/login" });
     }
   }, [ready, session, navigate]);
 

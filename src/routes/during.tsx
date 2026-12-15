@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { CorroborationCard, type AetherisZone } from "@/components/rieraa/CorroborationCard";
 import { DualTrigger } from "@/components/rieraa/DualTrigger";
-import { RieraaShell } from "@/components/rieraa/RieraaShell";
+import { StageGate } from "@/components/rieraa/StageGate";
 import { ShelterBoard, type Shelter } from "@/components/rieraa/ShelterBoard";
 import { SignLayer } from "@/components/rieraa/SignLayer";
 import { SosFab } from "@/components/rieraa/SosFab";
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/during")({
     meta: [{ title: "During — Rieraa" }],
   }),
   component: () => (
-    <RieraaShell engines={["alma", "elma", "aetheris", "sign"]}>
+    <StageGate engines={["alma", "elma", "aetheris", "sign"]}>
       <DuringBody />
-    </RieraaShell>
+    </StageGate>
   ),
 });
 
