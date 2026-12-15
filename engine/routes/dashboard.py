@@ -102,16 +102,17 @@ def ai_health():
 
 @router.get("/api/dashboard/tts-health")
 def tts_health():
-    """ElevenLabs + Featherless status for voice desk / helpline."""
-    from services import elevenlabs_tts, featherless_ai
+    """Msingi (primary) → ElevenLabs → <Say>. Honesty for desk / helpline."""
+    from services import featherless_ai, speech_to_text, tts
 
-    el = elevenlabs_tts.health()
+    bundle = tts.health()
     fl = featherless_ai.health()
+    stt = speech_to_text.health()
     return {
         "ok": True,
-        "elevenlabs": el,
+        **bundle,
         "featherless": fl,
-        "voice_ready": bool(el.get("ok")),
+        "stt": stt,
         "llm_fallback_ready": bool(fl.get("configured")),
     }
 

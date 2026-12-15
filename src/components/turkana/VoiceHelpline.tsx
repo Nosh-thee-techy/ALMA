@@ -22,8 +22,12 @@ type Brief = {
 type TtsHealth = {
   ok?: boolean;
   voice_ready?: boolean;
+  primary?: string;
+  note?: string | null;
+  msingi?: { ok?: boolean; mode?: string; note?: string | null };
   elevenlabs?: { ok?: boolean; mode?: string; note?: string | null };
   featherless?: { configured?: boolean; model?: string };
+  stt?: { provider?: string; note?: string };
 };
 
 export function VoiceHelpline({
@@ -147,14 +151,22 @@ export function VoiceHelpline({
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                    ttsHealth.elevenlabs?.ok
+                    ttsHealth.voice_ready
                       ? "bg-risk-safe-bg text-risk-safe-foreground"
                       : "bg-risk-watch-bg text-risk-watch-foreground",
                   )}
-                  title={ttsHealth.elevenlabs?.note || undefined}
+                  title={ttsHealth.note || ttsHealth.msingi?.note || ttsHealth.elevenlabs?.note || undefined}
                 >
                   Alma voice{" "}
-                  {ttsHealth.elevenlabs?.ok ? "live" : ttsHealth.elevenlabs?.mode || "text-only"}
+                  {ttsHealth.primary === "msingi"
+                    ? ttsHealth.msingi?.ok
+                      ? "Msingi live"
+                      : "Msingi demo"
+                    : ttsHealth.primary === "elevenlabs"
+                      ? ttsHealth.elevenlabs?.ok
+                        ? "ElevenLabs live"
+                        : "ElevenLabs demo"
+                      : "AT <Say> / text"}
                 </span>
                 <span
                   className={cn(
@@ -166,6 +178,11 @@ export function VoiceHelpline({
                 >
                   Language assist {ttsHealth.featherless?.configured ? "ready" : "off"}
                 </span>
+                {ttsHealth.stt?.provider ? (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                    STT {ttsHealth.stt.provider}
+                  </span>
+                ) : null}
               </div>
             )}
           </div>

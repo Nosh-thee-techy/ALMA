@@ -18,9 +18,9 @@ def _xml(body: str) -> Response:
 
 
 def _speak_or_play(text: str) -> str:
-    from services import elevenlabs_tts
+    from services import tts
 
-    audio = elevenlabs_tts.synthesize(text)
+    audio = tts.synthesize(text)
     if audio.get("ok") and audio.get("url"):
         return f"<Play>{escape(audio['url'])}</Play>"
     return f"<Say>{escape(text)}</Say>"

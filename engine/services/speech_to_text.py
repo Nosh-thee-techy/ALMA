@@ -1,8 +1,10 @@
 """
 Speech-to-text for AT Voice recordings.
 
-Provider: OpenAI Whisper API (whisper-1) — strong English + Swahili support.
-Set OPENAI_API_KEY in .env. Use ALMA_STT_PROVIDER=demo for offline dev without a key.
+Primary: Msingi Sauti ASR when MSINGI_API_KEY is set (Kenyan Swahili).
+Fallback: OpenAI Whisper API (whisper-1) — English + Swahili.
+Set ALMA_STT_PROVIDER=demo for offline dev without a key.
+Set ALMA_STT_PROVIDER=openai to skip Msingi even if a Msingi key is present.
 
 Transcription confidence matters — if the provider returns a low-confidence score,
 callers should get the scripted fallback (voice_conversation.safe_guidance_reply),
@@ -18,7 +20,7 @@ from typing import Any
 import httpx
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-STT_PROVIDER = os.getenv("ALMA_STT_PROVIDER", "openai").strip().lower()
+STT_PROVIDER = os.getenv("ALMA_STT_PROVIDER", "auto").strip().lower()
 WHISPER_MODEL = os.getenv("ALMA_WHISPER_MODEL", "whisper-1")
 # avg_logprob below this → treat as low confidence (Whisper verbose_json segments)
 LOGPROB_CONFIDENCE_FLOOR = float(os.getenv("ALMA_STT_LOGPROB_FLOOR", "-0.85"))
@@ -90,6 +92,25 @@ def transcribe_bytes(
             "avg_logprob": -0.2,
             "provider": "demo",
             "low_confidence": False,
+        }
+
+    use_msingi = STT_PROVIDER in ("auto", "msingi", "")
+    if use_msingi:
+        from services import msingi_tts
+
+        if msingi_tts.configured():
+            out = msingi_tts.transcribe_bytes(audio, filename=filename)
+            if out.get("ok") or STT_PROVIDER == "msingi":
+                return out
+
+    if STT_PROVIDER == "msingi":
+        return {
+            "ok": False,
+            "text": "",
+            "confidence": 0.0,
+            "provider": "msingi",
+            "error": "MSINGI_API_KEY not set",
+            "low_confidence": True,
         }
 
     if not OPENAI_API_KEY:
@@ -195,9 +216,29 @@ def transcribe_file(path: str | Path, *, lang_hint: str = "en") -> dict[str, Any
 
 
 def health() -> dict[str, Any]:
+    from services import msingi_tts
+
+    msingi_on = msingi_tts.configured()
+    if STT_PROVIDER == "demo":
+        primary = "demo"
+    elif msingi_on and STT_PROVIDER in ("auto", "msingi", ""):
+        primary = "msingi"
+    elif OPENAI_API_KEY and STT_PROVIDER != "msingi":
+        primary = "openai"
+    else:
+        primary = "none"
     return {
-        "provider": STT_PROVIDER,
+        "provider": primary,
+        "requested": STT_PROVIDER,
+        "msingi_configured": msingi_on,
         "openai_configured": bool(OPENAI_API_KEY),
-        "model": WHISPER_MODEL,
+        "model": "asr-general" if primary == "msingi" else WHISPER_MODEL,
         "logprob_floor": LOGPROB_CONFIDENCE_FLOOR,
+        "note": (
+            "Msingi Sauti ASR is primary when MSINGI_API_KEY is set; Whisper is fallback."
+            if primary == "msingi"
+            else "Whisper STT (Msingi key unset or ALMA_STT_PROVIDER=openai)."
+            if primary == "openai"
+            else "STT demo / unconfigured."
+        ),
     }

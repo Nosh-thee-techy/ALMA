@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from services import elevenlabs_tts
 from services.live_signals import get_live_signals
 from services.playbook_loader import get_playbook_line, ward_props
 
@@ -47,7 +46,19 @@ def brief_script(
     except Exception:
         why = ""
 
-    if lang == "sw":
+    farmer_card = None
+    if not for_organizer:
+        try:
+            from services.prep_help import card_from_live
+
+            farmer_card = card_from_live(
+                ward_id=ward_id, community=place, role=sec, lang=lang
+            )
+        except Exception:
+            farmer_card = None
+    if farmer_card and farmer_card.get("voice_line"):
+        text = str(farmer_card["voice_line"])
+    elif lang == "sw":
         if for_organizer:
             text = (
                 f"Habari, mimi ni Alma, wakala wa Early Action. "
@@ -60,7 +71,6 @@ def brief_script(
         else:
             text = (
                 f"Habari, mimi ni Alma. {place}. Hali ya mafuriko {tier}. "
-                f"Mvua juu {rain_mm} millimita. "
                 + (f"Sababu: {why}. " if why else "")
                 + f"Hatua: {play}"
             )
@@ -89,13 +99,17 @@ def brief_script(
         text = text[:357].rstrip() + "."
 
     if include_audio:
-        audio = elevenlabs_tts.synthesize(text)
+        from services import tts
+
+        audio = tts.synthesize(text)
     else:
         audio = {
             "ok": False,
             "mode": "text_only",
             "note": "Audio skipped for fast desk brief — tap Ask Alma to hear voice",
         }
+
+    from services import tts as tts_mod
 
     return {
         "ok": True,
@@ -109,9 +123,11 @@ def brief_script(
         "text": text,
         "rain_mm": rain_mm,
         "release_m3s": release,
-        "audio_url": elevenlabs_tts.desk_audio_url(audio),
+        "audio_url": tts_mod.desk_audio_url(audio),
         "tts_mode": audio.get("mode") or ("demo" if not audio.get("ok") else "live"),
+        "tts_provider": audio.get("provider") or "none",
         "tts_note": audio.get("note") or audio.get("error"),
+        "prep_help": farmer_card,
     }
 
 
