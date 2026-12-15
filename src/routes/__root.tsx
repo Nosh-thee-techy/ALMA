@@ -115,7 +115,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
-        {children}
+        <RieraaProvider>{children}</RieraaProvider>
         <Scripts />
       </body>
     </html>
@@ -145,12 +145,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <RieraaProvider>
-            <FarmerHostGate>
-              <Outlet />
-            </FarmerHostGate>
-            <Toaster />
-          </RieraaProvider>
+          <FarmerHostGate>
+            <Outlet />
+          </FarmerHostGate>
+          <Toaster />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
