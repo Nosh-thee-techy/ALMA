@@ -91,6 +91,10 @@ export const communityCoords: Record<string, { lat: number; lon: number }> = {
   lowarengak: { lat: 3.72, lon: 35.78 },
   kalokol: { lat: 3.52, lon: 35.75 },
   kangatotha: { lat: 3.41, lon: 35.68 },
+  nairobi: { lat: -1.29, lon: 36.82 },
+  mathare: { lat: -1.26, lon: 36.86 },
+  kibera: { lat: -1.31, lon: 36.79 },
+  eastlands: { lat: -1.28, lon: 36.88 },
 };
 
 export function coordsForCommunity(name: string): { lat: number; lon: number } | null {

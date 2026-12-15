@@ -1,4 +1,4 @@
-// Operator dam ground truth — last-mile / phone desk entry (not on Dam analytics page).
+// Operator dam ground truth — field reports that can blend with the rain-proxy estimate.
 import { useEffect, useState } from "react";
 import { PenLine } from "lucide-react";
 import { toast } from "sonner";
@@ -84,8 +84,8 @@ export function DamObservationForm({ className }: { className?: string }) {
     <div className={className}>
       <DeskCard>
         <DeskCardHeader
-          title="Dam ground truth (WhatsApp / field / USSD desk)"
-          description="Operators log release and fill from phone reports here — not on the Dam analytics page. Same data still improves the prediction blend."
+          title="Answers from people (field / WhatsApp / USSD)"
+          description="Operator and partner reports of release, fill, and spillway. Labeled separately from the rain-proxy model — they can blend into the prediction when logged."
           action={<PenLine className="h-5 w-5 text-primary" aria-hidden />}
         />
         <form className="mt-5 space-y-4" onSubmit={(e) => void handleSubmit(e)}>

@@ -28,6 +28,7 @@ import {
   markCommunityReached,
   type ReachBlindSpots,
 } from "@/lib/alma-engine";
+import { useRieraa } from "@/lib/rieraa";
 import { RequireAuth } from "@/lib/require-auth";
 import { lightMeta, tierToLight, worstLight, type TrafficLight } from "@/lib/status-light";
 import { tierMeta, verificationMeta } from "@/lib/turkana-data";
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/home")({
 });
 
 function HomePage() {
+  const { damCoupled } = useRieraa();
   const { data, loading, error, isLive } = useLiveBasin();
   const { damTrigger, rainfallTrigger, compoundTrigger, dam, rain, alerts } = data;
   const [blindSpots, setBlindSpots] = useState<ReachBlindSpots | null>(null);
@@ -80,7 +82,9 @@ function HomePage() {
 
   const damLight = tierToLight(damTrigger.tier);
   const rainLight = tierToLight(rainfallTrigger.tier);
-  const overall = worstLight([damLight, rainLight, tierToLight(compoundTrigger.tier)]);
+  const overall = damCoupled
+    ? worstLight([damLight, rainLight, tierToLight(compoundTrigger.tier)])
+    : rainLight;
   const meta = lightMeta[overall];
 
   const openAlerts = alerts
@@ -256,12 +260,15 @@ function HomePage() {
 
           {overall === "green" && (
             <p className="mt-4 text-sm opacity-90">
-              No urgent action. Open Dam or Rain below when you want the live numbers.
+              {damCoupled
+                ? "No urgent action. Open Dam or Rain below when you want the live numbers."
+                : "No urgent action. Open Rain below when you want the live numbers. This area has no dam."}
             </p>
           )}
         </DeskCard>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {damCoupled ? (
           <SummaryCard
             icon={<Dam className="h-5 w-5" aria-hidden />}
             title="Dam (Gibe III)"
@@ -271,9 +278,10 @@ function HomePage() {
             to="/dam"
             cta="Open dam details"
           />
+          ) : null}
           <SummaryCard
             icon={<CloudRain className="h-5 w-5" aria-hidden />}
-            title="Rain (upstream)"
+            title={damCoupled ? "Rain (upstream)" : "Rain (this city)"}
             light={rainLight}
             line={`${rain.rain24hMm} mm / 24h · soil ~${rain.saturationPercent}%`}
             plain={rain.plainSummary}
@@ -380,6 +388,7 @@ function HomePage() {
             downstreamForecast3dMm={data.riskOutlook.downstreamForecast3dMm}
 
             damForecast3dMm={data.riskOutlook.damForecast3dMm}
+            showDam={damCoupled}
           />
         )}
 
@@ -439,7 +448,7 @@ function HomePage() {
             <p className="text-sm text-muted-foreground">Loading map and helpline…</p>
           }
         >
-          <WeatherHeatMap />
+          {damCoupled ? <WeatherHeatMap /> : null}
           <VoiceHelpline />
         </Suspense>
 

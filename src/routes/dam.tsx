@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/turkana/AppShell";
+import { DamObservationForm } from "@/components/turkana/DamObservationForm";
 import { DeskCard, DeskCardHeader, DeskMetric } from "@/components/turkana/DeskCard";
 import { LiveSourceBadge } from "@/components/turkana/LiveSourceBadge";
 import { OutlookBadge } from "@/components/turkana/RiskOutlookPanel";
@@ -110,11 +111,7 @@ function DamPage() {
             </div>
           ) : null}
           <p className="mt-3 text-sm text-muted-foreground">
-            Ground-truth forms live on the{" "}
-            <Link to="/phone" className="font-bold text-primary">
-              phone / USSD desk
-            </Link>{" "}
-            (WhatsApp &amp; field reports). Rain + dam collision is on the{" "}
+            Operator and partner reports below. Rain + dam collision stays on the{" "}
             <Link to="/compound" className="font-bold text-primary">
               Compound page
             </Link>
@@ -236,6 +233,8 @@ function DamPage() {
           </DeskCard>
         </div>
 
+        <DamObservationForm />
+
         <DeskCard>
           <DeskCardHeader
             title="Honest labels"
@@ -247,11 +246,8 @@ function DamPage() {
               is blended in.
             </li>
             <li>
-              Log operator reports via{" "}
-              <Link to="/phone" className="font-bold text-primary">
-                Phone / USSD desk
-              </Link>
-              .
+              Operator reports are labeled separately from the rain-proxy estimate — not live Gibe
+              III SCADA.
             </li>
             <li>
               See rain + dam together on{" "}

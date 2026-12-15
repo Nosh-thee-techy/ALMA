@@ -426,9 +426,10 @@ function mapBasin(
       : [];
 
   const communities = staticCommunities.map((c) => {
-    const distFactor = Math.min(1.2, c.distanceFromDamKm / 520);
-    const etaRain = Math.round(risk.t_rain_arrival_h * distFactor);
-    const etaDam = Math.round(risk.t_dam_arrival_h * distFactor);
+    const damCoupled = c.areaId === "omo-turkana";
+    const distFactor = damCoupled ? Math.min(1.2, c.distanceFromDamKm / 520) : 1;
+    const etaRain = Math.round((risk.t_rain_arrival_h || 2) * distFactor);
+    const etaDam = damCoupled ? Math.round(risk.t_dam_arrival_h * distFactor) : 0;
     const wardKey = c.name.toLowerCase().replace(/\s+/g, "_");
 
     const reach = reachByWard[wardKey];
@@ -439,9 +440,11 @@ function mapBasin(
     const order: RiskTier[] = ["safe", "watch", "warning", "severe"];
     let ti = order.indexOf((risk.tier || "watch") as RiskTier);
     if (ti < 0) ti = 1;
-    if (c.distanceFromDamKm > 680) ti = Math.max(0, ti - 1);
-    if (c.distanceFromDamKm > 720) ti = Math.max(0, ti - 1);
-    if (risk.compound_active && c.distanceFromDamKm < 560) ti = Math.min(3, ti + 1);
+    if (damCoupled) {
+      if (c.distanceFromDamKm > 680) ti = Math.max(0, ti - 1);
+      if (c.distanceFromDamKm > 720) ti = Math.max(0, ti - 1);
+      if (risk.compound_active && c.distanceFromDamKm < 560) ti = Math.min(3, ti + 1);
+    }
 
     return {
       ...c,

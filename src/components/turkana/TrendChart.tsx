@@ -12,18 +12,33 @@ import {
 } from "recharts";
 import { trend as mockTrend, type TrendPoint } from "@/lib/turkana-data";
 
-export function TrendChart({ data, live = false }: { data?: TrendPoint[]; live?: boolean }) {
+export function TrendChart({
+  data,
+  live = false,
+  showDam = true,
+}: {
+  data?: TrendPoint[];
+  live?: boolean;
+  showDam?: boolean;
+}) {
   const series = data && data.length > 0 ? data : mockTrend;
 
   return (
     <div className="bg-card">
       <div className="border-b border-border px-5 py-3">
         <p className="text-sm font-bold">
-          {live ? "Live rain vs pressure index" : "Rain vs reservoir fill"}
+          {showDam
+            ? live
+              ? "Live rain vs pressure index"
+              : "Rain vs reservoir fill"
+            : "Live rainfall"}
         </p>
         <p className="text-xs text-muted-foreground">
-          Left axis: rainfall mm/day · Right axis:{" "}
-          {live ? "estimated pressure index (not Gibe SCADA %)" : "Gibe III fill % (simulated)"}
+          {showDam
+            ? `Left axis: rainfall mm/day · Right axis: ${
+                live ? "estimated pressure index (not Gibe SCADA %)" : "Gibe III fill % (simulated)"
+              }`
+            : "Rainfall mm/day. This area has no reservoir in the operating picture."}
         </p>
       </div>
       <div className="h-64 p-4">
@@ -43,6 +58,7 @@ export function TrendChart({ data, live = false }: { data?: TrendPoint[]; live?:
               fontSize={12}
               label={{ value: "mm", position: "insideTopLeft", offset: 0, fontSize: 11 }}
             />
+            {showDam ? (
             <YAxis
               yAxisId="right"
               orientation="right"
@@ -56,6 +72,7 @@ export function TrendChart({ data, live = false }: { data?: TrendPoint[]; live?:
                 fontSize: 11,
               }}
             />
+            ) : null}
             <Tooltip
               contentStyle={{
                 background: "var(--popover)",
@@ -74,6 +91,7 @@ export function TrendChart({ data, live = false }: { data?: TrendPoint[]; live?:
               strokeWidth={2}
               fill="url(#rainFill)"
             />
+            {showDam ? (
             <Line
               yAxisId="right"
               type="monotone"
@@ -83,6 +101,7 @@ export function TrendChart({ data, live = false }: { data?: TrendPoint[]; live?:
               strokeWidth={2}
               dot={{ r: 3 }}
             />
+            ) : null}
           </AreaChart>
         </ResponsiveContainer>
       </div>

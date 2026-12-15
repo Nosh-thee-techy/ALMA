@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { useLiveBasin } from "@/hooks/use-live-basin";
 import { damSliderToM3s, triggerSimulator } from "@/lib/trigger-simulator";
+import { useRieraa } from "@/lib/rieraa";
 import { computeCompound, tierFromMetric, tierMeta, type RiskTier } from "@/lib/turkana-data";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ function messageFor(tier: RiskTier, lang: "en" | "sw" | "local", why?: string) {
 }
 
 export function SimulatorPanel() {
+  const { damCoupled } = useRieraa();
   const { data, loading, error, isLive } = useLiveBasin();
   const [rain, setRain] = useState(45);
   const [dam, setDam] = useState(30);
@@ -56,8 +58,11 @@ export function SimulatorPanel() {
   }, [data, seeded]);
 
   const rainTier = tierFromMetric(rain);
-  const damTier = tierFromMetric(dam);
-  const compound = useMemo(() => computeCompound(rainTier, damTier), [rainTier, damTier]);
+  const damTier = damCoupled ? tierFromMetric(dam) : rainTier;
+  const compound = useMemo(
+    () => (damCoupled ? computeCompound(rainTier, damTier) : rainTier),
+    [damCoupled, rainTier, damTier],
+  );
 
   const whyLine = useMemo(() => {
     const state = data.climaticState;
@@ -121,10 +126,13 @@ export function SimulatorPanel() {
       <div className="space-y-6 rounded-lg border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold">Practice warning: rain + dam together</h2>
+            <h2 className="text-base font-semibold">
+              {damCoupled ? "Practice warning: rain + dam together" : "Practice warning: rain only"}
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Sliders seed from live Open-Meteo risk when the engine is up. Adjust to rehearse SMS /
-              WhatsApp.
+              {damCoupled
+                ? "Sliders seed from live Open-Meteo risk when the engine is up. Adjust to rehearse SMS / WhatsApp."
+                : "This operating area has no dam. Rehearse a rainfall warning only."}
             </p>
           </div>
           <LiveSourceBadge isLive={isLive} loading={loading} error={error} />
@@ -138,6 +146,7 @@ export function SimulatorPanel() {
           onChange={setRain}
           tier={rainTier}
         />
+        {damCoupled ? (
         <SliderRow
           icon={Dam}
           label="How much fuller the dam gets"
@@ -146,6 +155,7 @@ export function SimulatorPanel() {
           onChange={setDam}
           tier={damTier}
         />
+        ) : null}
 
         <Button onClick={() => setRan(true)} className="w-full gap-2">
           <Play className="h-4 w-4" />
@@ -168,13 +178,15 @@ export function SimulatorPanel() {
       >
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-5 w-5" />
-          <h3 className="text-base font-semibold">Combined flood level</h3>
+          <h3 className="text-base font-semibold">
+            {damCoupled ? "Combined flood level" : "Rain flood level"}
+          </h3>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+        <div className={cn("mt-4 grid gap-3 text-center text-xs", damCoupled ? "grid-cols-3" : "grid-cols-1")}>
           <TierChip label="Rainfall" tier={rainTier} />
-          <TierChip label="Dam" tier={damTier} />
-          <TierChip label="Rain + dam" tier={compound} big />
+          {damCoupled ? <TierChip label="Dam" tier={damTier} /> : null}
+          {damCoupled ? <TierChip label="Rain + dam" tier={compound} big /> : null}
         </div>
 
         <div className="mt-5 space-y-3">

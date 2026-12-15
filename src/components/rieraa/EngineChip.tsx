@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ENGINE_ATTRIBUTIONS } from "@/lib/rieraa-copy";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export function EngineStrip({ active }: { active?: string[] }) {
   );
 }
 
-export function HonestyNote({ children, className }: { children: string; className?: string }) {
+export function HonestyNote({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p
       className={cn(

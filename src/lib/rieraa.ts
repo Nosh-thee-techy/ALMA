@@ -1,5 +1,14 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { communities } from "@/lib/turkana-data";
+import {
+  OPERATING_AREAS,
+  communitiesInArea,
+  hazardModeForArea,
+  isDamCoupledArea,
+  isOperatingAreaId,
+  wardIdFromName,
+  type HazardMode,
+  type OperatingAreaId,
+} from "@/lib/turkana-data";
 
 export type RieraaRole =
   | "trader"
@@ -33,19 +42,28 @@ export const RIERAA_CHANNELS: { id: RieraaChannel; label: string }[] = [
   { id: "sign", label: "Sign" },
 ];
 
-export const RIERAA_WARDS = communities.map((c) => ({
-  id: c.name.toLowerCase().replace(/\s+/g, "_"),
-  name: c.name,
-  region: c.region,
-  livelihood: c.primaryLivelihood,
-}));
+export const RIERAA_AREAS = OPERATING_AREAS;
 
-const KEY = "rieraa.prefs.v1";
+export function wardsForArea(areaId: OperatingAreaId) {
+  return communitiesInArea(areaId).map((c) => ({
+    id: wardIdFromName(c.name),
+    name: c.name,
+    region: c.region,
+    livelihood: c.primaryLivelihood,
+    areaId: c.areaId,
+  }));
+}
+
+/** All wards (legacy helpers / SOS). Prefer wardsForArea for chrome. */
+export const RIERAA_WARDS = RIERAA_AREAS.flatMap((a) => wardsForArea(a.id));
+
+const KEY = "rieraa.prefs.v2";
 
 type Prefs = {
   role: RieraaRole | null;
   stage: RieraaStage;
   channel: RieraaChannel;
+  areaId: OperatingAreaId;
   wardId: string;
   skippedRole: boolean;
 };
@@ -54,17 +72,32 @@ const DEFAULTS: Prefs = {
   role: null,
   stage: "before",
   channel: "text",
+  areaId: "omo-turkana",
   wardId: "kalokol",
   skippedRole: false,
 };
 
+function firstWardId(areaId: OperatingAreaId): string {
+  return wardsForArea(areaId)[0]?.id || DEFAULTS.wardId;
+}
+
+function areaForWard(wardId: string): OperatingAreaId | null {
+  const hit = RIERAA_WARDS.find((w) => w.id === wardId);
+  return hit?.areaId ?? null;
+}
+
 function readPrefs(): Prefs {
   if (typeof window === "undefined") return DEFAULTS;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) || localStorage.getItem("rieraa.prefs.v1");
     if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Prefs>;
-    return { ...DEFAULTS, ...parsed };
+    const parsed = JSON.parse(raw) as Partial<Prefs> & { wardId?: string };
+    const wardId = parsed.wardId || DEFAULTS.wardId;
+    const inferred = parsed.areaId && isOperatingAreaId(parsed.areaId) ? parsed.areaId : areaForWard(wardId);
+    const areaId = inferred || DEFAULTS.areaId;
+    const wards = wardsForArea(areaId);
+    const safeWard = wards.some((w) => w.id === wardId) ? wardId : firstWardId(areaId);
+    return { ...DEFAULTS, ...parsed, areaId, wardId: safeWard };
   } catch {
     return DEFAULTS;
   }
@@ -76,8 +109,12 @@ type Ctx = Prefs & {
   skipRole: () => void;
   setStage: (stage: RieraaStage) => void;
   setChannel: (channel: RieraaChannel) => void;
+  setAreaId: (areaId: OperatingAreaId) => void;
   setWardId: (wardId: string) => void;
   wardName: string;
+  areaLabel: string;
+  hazardMode: HazardMode;
+  damCoupled: boolean;
   signOn: boolean;
 };
 
@@ -98,17 +135,30 @@ export function RieraaProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => {
-    const wardName = RIERAA_WARDS.find((w) => w.id === prefs.wardId)?.name || prefs.wardId;
+    const wards = wardsForArea(prefs.areaId);
+    const wardName = wards.find((w) => w.id === prefs.wardId)?.name || prefs.wardId;
+    const area = RIERAA_AREAS.find((a) => a.id === prefs.areaId);
     return {
       ...prefs,
       ready,
       wardName,
+      areaLabel: area?.label || prefs.areaId,
+      hazardMode: hazardModeForArea(prefs.areaId),
+      damCoupled: isDamCoupledArea(prefs.areaId),
       signOn: prefs.channel === "sign",
       setRole: (role) => persist({ ...prefs, role, skippedRole: role === null }),
       skipRole: () => persist({ ...prefs, role: null, skippedRole: true }),
       setStage: (stage) => persist({ ...prefs, stage }),
       setChannel: (channel) => persist({ ...prefs, channel }),
-      setWardId: (wardId) => persist({ ...prefs, wardId }),
+      setAreaId: (areaId) => {
+        const nextWard =
+          areaForWard(prefs.wardId) === areaId ? prefs.wardId : firstWardId(areaId);
+        persist({ ...prefs, areaId, wardId: nextWard });
+      },
+      setWardId: (wardId) => {
+        const areaId = areaForWard(wardId) || prefs.areaId;
+        persist({ ...prefs, wardId, areaId });
+      },
     };
   }, [prefs, ready]);
 

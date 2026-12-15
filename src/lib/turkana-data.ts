@@ -5,6 +5,9 @@
 export type RiskTier = "safe" | "watch" | "warning" | "severe";
 export type Region = "turkana" | "omo" | "all";
 export type TriggerType = "rain" | "dam" | "compound";
+/** Place being watched — dam UI follows this, not the user's job title. */
+export type OperatingAreaId = "omo-turkana" | "nairobi";
+export type HazardMode = "rain_dam" | "rain_only";
 // Ground-truth verification state of a dispatched alert. This closes the
 // two-way loop: field reports feed back and adjust system confidence.
 export type VerificationState = "unconfirmed" | "confirmed" | "false-alarm";
@@ -21,6 +24,7 @@ export interface TriggerStatus {
 
 export interface Community {
   id: string;
+  areaId: OperatingAreaId;
   name: string;
   region: "Kenya" | "Ethiopia";
   side: "turkana" | "omo";
@@ -163,6 +167,7 @@ export const compoundTrigger: TriggerStatus = {
 export const communities: Community[] = [
   {
     id: "c1",
+    areaId: "omo-turkana",
     name: "Omorate",
     region: "Ethiopia",
     side: "omo",
@@ -182,6 +187,7 @@ export const communities: Community[] = [
   },
   {
     id: "c2",
+    areaId: "omo-turkana",
     name: "Kalam",
     region: "Ethiopia",
     side: "omo",
@@ -201,6 +207,7 @@ export const communities: Community[] = [
   },
   {
     id: "c3",
+    areaId: "omo-turkana",
     name: "Todonyang",
     region: "Kenya",
     side: "turkana",
@@ -220,6 +227,7 @@ export const communities: Community[] = [
   },
   {
     id: "c4",
+    areaId: "omo-turkana",
     name: "Nachukui",
     region: "Kenya",
     side: "turkana",
@@ -239,6 +247,7 @@ export const communities: Community[] = [
   },
   {
     id: "c5",
+    areaId: "omo-turkana",
     name: "Lowarengak",
     region: "Kenya",
     side: "turkana",
@@ -258,6 +267,7 @@ export const communities: Community[] = [
   },
   {
     id: "c6",
+    areaId: "omo-turkana",
     name: "Kalokol",
     region: "Kenya",
     side: "turkana",
@@ -277,6 +287,7 @@ export const communities: Community[] = [
   },
   {
     id: "c7",
+    areaId: "omo-turkana",
     name: "Eliye Springs",
     region: "Kenya",
     side: "turkana",
@@ -293,6 +304,67 @@ export const communities: Community[] = [
     lastAlert: "5d ago",
     x: 86,
     y: 90,
+  },
+  {
+    id: "c8",
+    areaId: "nairobi",
+    name: "Mathare",
+    region: "Kenya",
+    side: "turkana",
+    population: 206000,
+    households: 52000,
+    primaryLivelihood: "Urban trade & wage work",
+    areaLabel: "Mathare · riverside drainage",
+    exposureNote:
+      "Flash flood along the river and blocked estate drains. No reservoir release in this operating picture.",
+    distanceFromDamKm: 0,
+    distanceFromCatchmentKm: 0,
+    rainEtaHours: 2,
+    damEtaHours: 0,
+    tier: "watch",
+    lastAlert: "—",
+    x: 38,
+    y: 42,
+  },
+  {
+    id: "c9",
+    areaId: "nairobi",
+    name: "Kibera",
+    region: "Kenya",
+    side: "turkana",
+    population: 250000,
+    households: 62000,
+    primaryLivelihood: "Urban trade & wage work",
+    areaLabel: "Kibera · Ngong River drainage",
+    exposureNote: "Low-lying lanes and the Ngong River strip. Rain and blocked drains only — no dam.",
+    distanceFromDamKm: 0,
+    distanceFromCatchmentKm: 0,
+    rainEtaHours: 2,
+    damEtaHours: 0,
+    tier: "watch",
+    lastAlert: "—",
+    x: 48,
+    y: 58,
+  },
+  {
+    id: "c10",
+    areaId: "nairobi",
+    name: "Eastlands",
+    region: "Kenya",
+    side: "turkana",
+    population: 180000,
+    households: 40000,
+    primaryLivelihood: "Urban trade & wage work",
+    areaLabel: "Eastlands · estate drains",
+    exposureNote: "Estate flooding when storm drains silt. First responders watch rain, not Gibe III.",
+    distanceFromDamKm: 0,
+    distanceFromCatchmentKm: 0,
+    rainEtaHours: 2,
+    damEtaHours: 0,
+    tier: "watch",
+    lastAlert: "—",
+    x: 62,
+    y: 48,
   },
 ];
 
@@ -446,36 +518,89 @@ export const verificationMeta: Record<VerificationState, { label: string; badge:
 // Pilot zones. Only Omo–Turkana is wired to live mock data; the others are
 // scalability placeholders showing where the platform expands next.
 // ---------------------------------------------------------------------------
-export type PilotId = "omo-turkana" | "tana-river" | "northern-arid";
+export type PilotId = "omo-turkana" | "nairobi" | "tana-river" | "northern-arid";
 
 export interface Pilot {
   id: PilotId;
   label: string;
   active: boolean;
+  hazardMode: HazardMode;
   hazardFocus: string;
 }
+
+export const OPERATING_AREAS: {
+  id: OperatingAreaId;
+  label: string;
+  short: string;
+  hazardMode: HazardMode;
+  note: string;
+}[] = [
+  {
+    id: "omo-turkana",
+    label: "Omo–Turkana",
+    short: "Omo–Turkana",
+    hazardMode: "rain_dam",
+    note: "Rain + Gibe III dam release",
+  },
+  {
+    id: "nairobi",
+    label: "Nairobi (urban rain)",
+    short: "Nairobi",
+    hazardMode: "rain_only",
+    note: "Flash flood and drainage — no dam",
+  },
+];
 
 export const pilots: Pilot[] = [
   {
     id: "omo-turkana",
     label: "Omo–Turkana (Active Pilot)",
     active: true,
+    hazardMode: "rain_dam",
     hazardFocus: "Rainfall + Gibe III dam release flooding",
+  },
+  {
+    id: "nairobi",
+    label: "Nairobi — urban rain (Active)",
+    active: true,
+    hazardMode: "rain_only",
+    hazardFocus: "Urban flash flood and drainage. No dam in this operating picture.",
   },
   {
     id: "tana-river",
     label: "Tana River System (Coming Soon)",
     active: false,
+    hazardMode: "rain_dam",
     hazardFocus: "Seven Forks Hydro-Dam overflow",
   },
   {
     id: "northern-arid",
     label: "Northern Arid Lands (Coming Soon)",
     active: false,
-    // Placeholder copy for judges — signals drought/grazing expansion without building real logic yet.
+    hazardMode: "rain_only",
     hazardFocus: "NDVI/soil-moisture drought and grazing risk",
   },
 ];
+
+export function isOperatingAreaId(id: string): id is OperatingAreaId {
+  return id === "omo-turkana" || id === "nairobi";
+}
+
+export function hazardModeForArea(areaId: string): HazardMode {
+  return OPERATING_AREAS.find((a) => a.id === areaId)?.hazardMode ?? "rain_dam";
+}
+
+export function isDamCoupledArea(areaId: string): boolean {
+  return hazardModeForArea(areaId) === "rain_dam";
+}
+
+export function communitiesInArea(areaId: string): Community[] {
+  return communities.filter((c) => c.areaId === areaId);
+}
+
+export function wardIdFromName(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, "_");
+}
 
 // ---------------------------------------------------------------------------
 // Sector guidance. The compound risk tier is translated into concrete,

@@ -5,13 +5,15 @@ import { ThemeToggle } from "@/components/turkana/ThemeToggle";
 import { EngineStrip } from "@/components/rieraa/EngineChip";
 import { SosFab } from "@/components/rieraa/SosFab";
 import {
+  RIERAA_AREAS,
   RIERAA_CHANNELS,
   RIERAA_ROLES,
   RIERAA_STAGES,
-  RIERAA_WARDS,
   useRieraa,
+  wardsForArea,
   type RieraaStage,
 } from "@/lib/rieraa";
+import type { OperatingAreaId } from "@/lib/turkana-data";
 import { sosDialCode } from "@/lib/sos-dial";
 import { ussdDialCode } from "@/lib/ussd-dial";
 import { cn } from "@/lib/utils";
@@ -25,11 +27,34 @@ export function RieraaShell({
   engines?: string[];
   landing?: boolean;
 }) {
-  const { role, skippedRole, skipRole, setRole, stage, setStage, channel, setChannel, wardId, setWardId, wardName } =
-    useRieraa();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const {
+    role,
+    skippedRole,
+    skipRole,
+    setRole,
+    stage,
+    setStage,
+    channel,
+    setChannel,
+    areaId,
+    setAreaId,
+    wardId,
+    setWardId,
+    wardName,
+    damCoupled,
+  } = useRieraa();
+  const wards = wardsForArea(areaId);
+  const pathname = useRouterState({
+    select: (s: { location: { pathname: string } }) => s.location.pathname,
+  });
   const pathStage: RieraaStage =
-    pathname === "/before" || pathname === "/during" || pathname === "/after" ? pathname.slice(1) : stage;
+    pathname === "/before"
+      ? "before"
+      : pathname === "/during"
+        ? "during"
+        : pathname === "/after"
+          ? "after"
+          : stage;
 
   useEffect(() => {
     if (typeof window !== "undefined") window.scrollTo(0, 0);
@@ -55,15 +80,29 @@ export function RieraaShell({
           </Link>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <label className="min-w-[8.5rem]">
+              <span className="sr-only">Area</span>
+              <select
+                value={areaId}
+                onChange={(e) => setAreaId(e.target.value as OperatingAreaId)}
+                className="w-full rounded-full border border-border bg-card/80 px-3 py-1.5 text-sm font-bold shadow-sm"
+              >
+                {RIERAA_AREAS.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.short}
+                  </option>
+                ))}
+              </select>
+            </label>
             {!landing ? (
-              <label className="hidden min-w-[10rem] sm:block">
+              <label className="hidden min-w-[10rem] lg:block">
                 <span className="sr-only">Ward</span>
                 <select
                   value={wardId}
                   onChange={(e) => setWardId(e.target.value)}
                   className="w-full rounded-full border border-border bg-card/80 px-3 py-1.5 text-sm font-bold shadow-sm"
                 >
-                  {RIERAA_WARDS.map((w) => (
+                  {wards.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
                     </option>
@@ -113,11 +152,22 @@ export function RieraaShell({
 
         <div className="mt-3 flex flex-wrap gap-2 sm:hidden">
           <select
+            value={areaId}
+            onChange={(e) => setAreaId(e.target.value as OperatingAreaId)}
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-bold"
+          >
+            {RIERAA_AREAS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.short}
+              </option>
+            ))}
+          </select>
+          <select
             value={wardId}
             onChange={(e) => setWardId(e.target.value)}
             className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-bold"
           >
-            {RIERAA_WARDS.map((w) => (
+            {wards.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
               </option>
@@ -176,7 +226,7 @@ export function RieraaShell({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            {wardName} · USSD {ussdDialCode} · SOS {sosDialCode}
+            {wardName} · {damCoupled ? "rain + dam" : "rain only"} · USSD {ussdDialCode} · SOS {sosDialCode}
           </p>
         </div>
       </div>
@@ -196,7 +246,9 @@ export function RieraaShell({
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             {landing ? (
-              <p className="text-sm text-muted-foreground">Omo River · Lake Turkana</p>
+              <p className="text-sm text-muted-foreground">
+                {damCoupled ? "Omo River · Lake Turkana" : "Nairobi · urban rain — no dam"}
+              </p>
             ) : (
               <>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Inside the stages</p>

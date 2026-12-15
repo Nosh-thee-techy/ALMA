@@ -41,6 +41,7 @@ import {
   type RegionStatus,
 } from "@/lib/ground-conditions";
 
+import { useRieraa } from "@/lib/rieraa";
 import {
   communities,
   guidanceTierLabel,
@@ -228,6 +229,7 @@ type RecoveryData = {
 };
 
 export function SectorGuidance() {
+  const { areaId, damCoupled } = useRieraa();
   const { data, loading, error, isLive } = useLiveBasin();
   const compoundTrigger = data.compoundTrigger;
   const [sector, setSector] = useState<SectorId>("agriculture");
@@ -262,8 +264,11 @@ export function SectorGuidance() {
   const showAfter = phase === "post_risk";
 
   const regionCommunities = useMemo(
-    () => communities.filter((c) => c.side === regionId),
-    [regionId],
+    () =>
+      communities.filter(
+        (c) => c.areaId === areaId && (areaId === "nairobi" || c.side === regionId),
+      ),
+    [areaId, regionId],
   );
 
   const rollupForRegion = useMemo(() => {
@@ -300,7 +305,8 @@ export function SectorGuidance() {
         if (!res.ok) return;
         const json = (await res.json()) as { ok?: boolean; communities?: RollupRow[] };
         if (!json.ok || cancelled) return;
-        const byName = new Map(communities.map((c) => [c.name.toLowerCase(), c.side]));
+        const roster = communities.filter((c) => c.areaId === areaId);
+        const byName = new Map(roster.map((c) => [c.name.toLowerCase(), c.side]));
         const farmers = (json.communities || []).flatMap((row) =>
           Array.from({ length: row.farmers }, () => ({
             community: row.community,
@@ -320,7 +326,7 @@ export function SectorGuidance() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [areaId]);
 
   async function sendToCommunity(community: string, side: RegionId, message: string) {
     setSendingId(community);
@@ -374,6 +380,7 @@ export function SectorGuidance() {
           damForecast3dMm={riskOutlook.damForecast3dMm}
 
           compact
+          showDam={damCoupled}
         />
       )}
 
@@ -398,6 +405,7 @@ export function SectorGuidance() {
         )}
       </div>
 
+      {damCoupled ? (
       <div className="flex flex-wrap gap-2">
         {(
           [
@@ -427,18 +435,23 @@ export function SectorGuidance() {
           </button>
         ))}
       </div>
+      ) : null}
 
       {/* A2 ΓÇö Per-community cards */}
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Communities ┬╖ {sideLabel(regionId)}</h3>
+            <h3 className="text-sm font-semibold">
+              Communities {damCoupled ? `· ${sideLabel(regionId)}` : "· this city"}
+            </h3>
 
             <p className="mt-1 text-xs text-muted-foreground">
               Same community list as Communities view. Status from region ground conditions;
-              guidance from existing Sector Guidance content. NGO view keeps full mechanism
-              (dam/rain/drought).
+              guidance from existing Sector Guidance content.
+              {damCoupled
+                ? " NGO view keeps full mechanism (dam/rain/drought)."
+                : " This area has no dam — rain, drainage, and drought only."}
             </p>
           </div>
 

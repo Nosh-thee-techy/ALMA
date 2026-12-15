@@ -25,9 +25,11 @@ export const Route = createFileRoute("/during")({
 });
 
 function DuringBody() {
-  const { role, wardId, signOn } = useRieraa();
+  const { role, wardId, signOn, damCoupled } = useRieraa();
   const { data, isLive } = useLiveBasin();
-  const tier = data.compoundTrigger?.tier || data.risk?.tier || "watch";
+  const tier = damCoupled
+    ? data.compoundTrigger?.tier || data.risk?.tier || "watch"
+    : data.rainfallTrigger?.tier || data.risk?.tier || "watch";
   const light = tierToLight(tier);
   const meta = lightMeta[light];
   const [shelters, setShelters] = useState<Shelter[]>([]);
@@ -68,7 +70,10 @@ function DuringBody() {
           <div>
             <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">{meta.label}</h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed opacity-90 sm:text-lg">
-              {data.compoundTrigger?.detail || stageBlurb("during")}
+              {damCoupled
+                ? data.compoundTrigger?.detail || stageBlurb("during")
+                : data.rainfallTrigger?.detail ||
+                  "Urban rain and drainage — this area has no dam trigger."}
             </p>
             <p className="mt-3 text-sm font-medium">{roleLine(role, "during")}</p>
           </div>
@@ -77,10 +82,14 @@ function DuringBody() {
       </header>
 
       <SignLayer tier={tier} visible={signOn} />
-      <DualTrigger data={data} isLive={isLive} />
+      <DualTrigger data={data} isLive={isLive} damCoupled={damCoupled} />
       <ShelterBoard
-        shelters={shelters}
-        honesty={shelterNote}
+        shelters={damCoupled ? shelters : shelters.filter((s) => s.ward_id === wardId)}
+        honesty={
+          damCoupled
+            ? shelterNote
+            : "No dam-corridor shelters in this area. County drainage halls would be seeded here."
+        }
         role={role}
         wardId={wardId}
         onChanged={loadShelters}

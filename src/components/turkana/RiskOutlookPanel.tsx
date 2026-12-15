@@ -49,6 +49,7 @@ export function RiskOutlookPanel({
   downstreamForecast3dMm,
   damForecast3dMm,
   compact = false,
+  showDam = true,
 }: {
   downstreamFlood: RiskOutlook;
   damReleaseOutlook: RiskOutlook;
@@ -56,6 +57,7 @@ export function RiskOutlookPanel({
   downstreamForecast3dMm?: number;
   damForecast3dMm?: number;
   compact?: boolean;
+  showDam?: boolean;
 }) {
   return (
     <div className={cn("rounded-lg border border-border bg-card", compact ? "p-3" : "p-4")}>
@@ -67,10 +69,10 @@ export function RiskOutlookPanel({
         indicators) — not ML/LSTM forecasting or dam structural monitoring. Does not override
         current tier.
       </p>
-      <div className={cn("mt-3 grid gap-2", compact ? "grid-cols-1" : "sm:grid-cols-2")}>
+      <div className={cn("mt-3 grid gap-2", compact || !showDam ? "grid-cols-1" : "sm:grid-cols-2")}>
         <div className="rounded-md border border-border bg-background/80 px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Downstream flood outlook
+            {showDam ? "Downstream flood outlook" : "Local flood outlook"}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <OutlookBadge outlook={downstreamFlood} />
@@ -81,6 +83,7 @@ export function RiskOutlookPanel({
             )}
           </div>
         </div>
+        {showDam ? (
         <div className="rounded-md border border-border bg-background/80 px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Operational release risk outlook
@@ -94,6 +97,7 @@ export function RiskOutlookPanel({
             )}
           </div>
         </div>
+        ) : null}
       </div>
       {note && !compact && <p className="mt-2 text-[10px] text-muted-foreground">{note}</p>}
     </div>

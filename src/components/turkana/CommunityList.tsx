@@ -33,6 +33,7 @@ import {
   recoverySupportLine,
   type EventPhase,
 } from "@/lib/ground-conditions";
+import { useRieraa } from "@/lib/rieraa";
 import {
   tierMeta,
   type RiskTier,
@@ -95,8 +96,9 @@ function verificationLabel(v: VerificationState): string {
 }
 
 export function CommunityList({ fill = false }: { fill?: boolean }) {
+  const { areaId, damCoupled } = useRieraa();
   const { data, loading, error, isLive, refresh } = useLiveBasin();
-  const list = data.communities;
+  const list = data.communities.filter((c) => c.areaId === areaId);
   const [selectedId, setSelectedId] = useState<string>(list[0]?.id || "c1");
   const [busy, setBusy] = useState(false);
   const [sos, setSos] = useState<SosEntry[]>([]);
@@ -426,7 +428,9 @@ export function CommunityList({ fill = false }: { fill?: boolean }) {
                     />
                     {c.name}
                     <span className="ml-1.5 tabular-nums text-[10px] opacity-80">
-                      {(c.population / 1000).toFixed(c.population >= 10000 ? 0 : 1)}k
+                      {c.population > 0
+                        ? `${(c.population / 1000).toFixed(c.population >= 10000 ? 0 : 1)}k`
+                        : "—"}
                     </span>
                   </button>
                 );
@@ -482,12 +486,12 @@ export function CommunityList({ fill = false }: { fill?: boolean }) {
                 <MiniStat
                   icon={Users}
                   label="Population exposed"
-                  value={selected.population.toLocaleString()}
+                  value={selected.population > 0 ? selected.population.toLocaleString() : "—"}
                 />
                 <MiniStat
                   icon={Home}
                   label="Households (est.)"
-                  value={selected.households.toLocaleString()}
+                  value={selected.households > 0 ? selected.households.toLocaleString() : "—"}
                 />
               </div>
               <p className="mt-2 text-sm text-foreground">
@@ -503,15 +507,21 @@ export function CommunityList({ fill = false }: { fill?: boolean }) {
             {/* Risk state */}
             <Section title="Risk for this community">
               <div className="grid grid-cols-2 gap-2">
+                {damCoupled ? (
                 <MiniStat
                   icon={MapPin}
                   label="From Gibe III"
                   value={`${selected.distanceFromDamKm} km`}
                 />
+                ) : null}
                 <MiniStat
                   icon={MapPin}
                   label="From rain catchment"
-                  value={`${selected.distanceFromCatchmentKm} km`}
+                  value={
+                    selected.distanceFromCatchmentKm > 0
+                      ? `${selected.distanceFromCatchmentKm} km`
+                      : "Local drains"
+                  }
                 />
                 <MiniStat
                   icon={Clock}
@@ -519,12 +529,14 @@ export function CommunityList({ fill = false }: { fill?: boolean }) {
                   value={`~${selected.rainEtaHours}h`}
                   tone="warning"
                 />
+                {damCoupled ? (
                 <MiniStat
                   icon={Clock}
                   label="Dam wave"
                   value={`~${selected.damEtaHours}h`}
                   tone="watch"
                 />
+                ) : null}
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 Phase: {eventPhaseLabel[phase]}. Arrival windows are community-specific (distance

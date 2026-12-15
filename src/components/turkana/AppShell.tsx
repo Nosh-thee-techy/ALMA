@@ -1,6 +1,6 @@
 // App shell: side navigation on desktop/tablet landscape; drawer on phone.
 // Operators (NGO / county), not farmers — keep labels plain and few.
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
@@ -35,52 +35,61 @@ import {
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth, roleLabels } from "@/lib/auth";
-import { pilots, type PilotId } from "@/lib/turkana-data";
+import { useRieraa } from "@/lib/rieraa";
+import { isOperatingAreaId, pilots, type PilotId } from "@/lib/turkana-data";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_COLLAPSE_KEY = "alma_sidebar_collapsed";
 
 const nav = [
-  { to: "/", label: "Rieraa", hint: "Public Before / During / After", icon: Layers },
-  { to: "/sos", label: "SOS", hint: "Never behind login", icon: MessageSquareWarning },
-  { to: "/home", label: "Home", hint: "Green / yellow / red + actions", icon: LayoutDashboard },
-  { to: "/dam", label: "Dam", hint: "Gibe III metrics + charts", icon: Dam },
-  { to: "/rain", label: "Rain", hint: "Upstream rainfall", icon: CloudRain },
-  { to: "/compound", label: "Compound", hint: "Rain + dam collision", icon: Layers },
-  { to: "/simulator", label: "Warn people", hint: "SMS demo", icon: MessageSquareWarning },
+  { to: "/", label: "Rieraa", hint: "Public Before / During / After", icon: Layers, damOnly: false },
+  { to: "/sos", label: "SOS", hint: "Never behind login", icon: MessageSquareWarning, damOnly: false },
+  { to: "/home", label: "Home", hint: "Green / yellow / red + actions", icon: LayoutDashboard, damOnly: false },
+  { to: "/dam", label: "Dam", hint: "Gibe III metrics + charts", icon: Dam, damOnly: true },
+  { to: "/rain", label: "Rain", hint: "Rainfall", icon: CloudRain, damOnly: false },
+  { to: "/compound", label: "Compound", hint: "Rain + dam collision", icon: Layers, damOnly: true },
+  { to: "/simulator", label: "Warn people", hint: "SMS demo", icon: MessageSquareWarning, damOnly: false },
   {
     to: "/phone",
     label: "Feature phone",
     hint: "SMS 51567 · USSD · voice on one screen",
     icon: Phone,
+    damOnly: false,
   },
   {
     to: "/helpline",
     label: "Helpline",
     hint: "Voice brief + what each sector should do",
     icon: PhoneCall,
+    damOnly: false,
   },
-  { to: "/alerts", label: "Alerts", hint: "Sent + verified", icon: Bell },
+  { to: "/alerts", label: "Alerts", hint: "Sent + verified", icon: Bell, damOnly: false },
   {
     to: "/communities",
     label: "Communities",
     hint: "Heat map + who is downstream",
     icon: MapPinned,
+    damOnly: false,
   },
 ] as const;
 
 function NavLinks({
   onNavigate,
   collapsed = false,
+  damCoupled = true,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
+  damCoupled?: boolean;
 }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRouterState({
+    select: (s: { location: { pathname: string } }) => s.location.pathname,
+  });
+  const items = nav.filter((item) => (item.damOnly ? damCoupled : true));
 
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
-      {nav.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.to;
         const Icon = item.icon;
         return (
@@ -150,6 +159,7 @@ function SidebarBody({
   showRegion,
   session,
   signOut,
+  damCoupled,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
@@ -161,6 +171,7 @@ function SidebarBody({
   showRegion?: boolean;
   session: ReturnType<typeof useAuth>["session"];
   signOut: () => void;
+  damCoupled: boolean;
 }) {
   return (
     <div className="flex h-full flex-col gap-4">
@@ -198,7 +209,7 @@ function SidebarBody({
         </div>
       )}
 
-      <NavLinks onNavigate={onNavigate} collapsed={collapsed} />
+      <NavLinks onNavigate={onNavigate} collapsed={collapsed} damCoupled={damCoupled} />
 
       <div className="mt-auto space-y-3 border-t border-border pt-3">
         <ThemeToggle collapsed={collapsed} />
@@ -275,10 +286,26 @@ export function AppShell({
   fullBleed?: boolean;
 }) {
   const { session, signOut } = useAuth();
-  const [pilot, setPilot] = useState<PilotId>("omo-turkana");
+  const { areaId, setAreaId, damCoupled } = useRieraa();
+  const navigate = useNavigate();
+  const pathname = useRouterState({
+    select: (s: { location: { pathname: string } }) => s.location.pathname,
+  });
+  const [comingSoon, setComingSoon] = useState<PilotId | null>(null);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const pilot: PilotId = comingSoon ?? (areaId as PilotId);
   const activePilot = pilots.find((p) => p.id === pilot)!;
+
+  function setPilot(next: PilotId) {
+    const row = pilots.find((p) => p.id === next);
+    if (row?.active && isOperatingAreaId(next)) {
+      setComingSoon(null);
+      setAreaId(next);
+      return;
+    }
+    setComingSoon(next);
+  }
 
   useEffect(() => {
     try {
@@ -288,6 +315,12 @@ export function AppShell({
       // ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!damCoupled && (pathname === "/dam" || pathname === "/compound")) {
+      void navigate({ to: "/rain" });
+    }
+  }, [damCoupled, pathname, navigate]);
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
@@ -311,6 +344,7 @@ export function AppShell({
       showRegion={showRegion}
       session={session}
       signOut={signOut}
+      damCoupled={damCoupled}
     />
   );
 
@@ -338,6 +372,7 @@ export function AppShell({
           showRegion={showRegion}
           session={session}
           signOut={signOut}
+          damCoupled={damCoupled}
         />
       </aside>
 
@@ -394,8 +429,7 @@ export function AppShell({
               <Construction className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
               <h2 className="mt-3 text-lg font-bold">This pilot is not open yet</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                Switch to Omo–Turkana in the menu. Live pages use Open-Meteo rain + estimated dam
-                pressure.
+                Switch to Omo–Turkana (rain + dam) or Nairobi (urban rain) in the menu.
               </p>
             </div>
           )}
@@ -405,12 +439,22 @@ export function AppShell({
           <footer className="border-t border-border px-4 py-4 text-xs text-muted-foreground sm:px-6">
             <p className="mx-auto max-w-5xl">
               Rainfall can use a live Open-Meteo pull via the ALMA engine (or demo estimates on this
-              page). Gibe III has <strong className="text-foreground">no public live feed</strong> —
-              we show demo dam numbers plus an{" "}
-              <strong className="text-foreground">upstream-rain release estimate</strong>. Farmers and
-              fishers get SMS / WhatsApp / USSD{" "}
-              <strong className="text-foreground">*384*96428#</strong> — this site is for NGO / county
-              operators. Tap the Alma circle (bottom-right) to talk with your voice agent.
+              page).{" "}
+              {damCoupled ? (
+                <>
+                  Gibe III has <strong className="text-foreground">no public live feed</strong> — we
+                  show demo dam numbers plus an{" "}
+                  <strong className="text-foreground">upstream-rain release estimate</strong>.
+                </>
+              ) : (
+                <>
+                  This area has <strong className="text-foreground">no dam</strong> in the operating
+                  picture — first responders watch rain, drainage, and flash flood only.
+                </>
+              )}{" "}
+              Farmers and fishers get SMS / WhatsApp / USSD{" "}
+              <strong className="text-foreground">*384*96428#</strong> — this site is for NGO /
+              county operators. Tap the Alma circle (bottom-right) to talk with your voice agent.
             </p>
           </footer>
         ) : null}
