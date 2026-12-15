@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { MessageSquare } from "lucide-react";
 import { FarmerAfterHome } from "@/components/turkana/FarmerAfterHome";
 import { FarmerAlmaChat } from "@/components/turkana/FarmerAlmaChat";
 import { FarmerPhoneShell, type FarmerTab } from "@/components/turkana/FarmerPhoneShell";
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useAlmaVoice } from "@/hooks/use-alma-voice";
 import { engineBaseUrl } from "@/lib/alma-engine";
-import { FARMER_LANGS, LANG_STORAGE_KEY, type FarmerLang } from "@/lib/farmer-locale";
+import { FARMER_LANGS, LANG_STORAGE_KEY, farmerCopy, type FarmerLang } from "@/lib/farmer-locale";
 import { lightMeta, tierToLight } from "@/lib/status-light";
 import { communities, type RiskTier } from "@/lib/turkana-data";
 import { ussdDialCode } from "@/lib/ussd-dial";
@@ -508,6 +509,18 @@ export function FarmerAfterApp() {
       lang={lang}
       onLang={changeLang}
       speaking={alma.speaking || chatSpeaking}
+      action={
+        tab === "after" ? (
+          <Button
+            type="button"
+            className="h-12 w-full bg-act font-bold text-act-foreground hover:bg-act/90"
+            onClick={openAlmaWithContext}
+          >
+            <MessageSquare className="h-5 w-5" aria-hidden />
+            {farmerCopy(lang).talkAlma}
+          </Button>
+        ) : undefined
+      }
     >
       {tab === "after" && (
         <FarmerAfterHome
@@ -544,10 +557,8 @@ export function FarmerAfterApp() {
           smsTip={smsTip}
           eligible={eligible}
           interestLogged={interestLogged}
-          speaking={alma.speaking}
           almaBusy={alma.busy}
           onSpeak={(topic) => void alma.speak(topic)}
-          onOpenAlma={openAlmaWithContext}
           onRecovery={() => void logRecoveryInterest()}
           onSignOut={() => {
             localStorage.removeItem(SESSION_KEY);

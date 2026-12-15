@@ -32,13 +32,18 @@ export function FarmerTaskPanel({
   const total = todo.length + done.length;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-8">
       <p className="text-base font-bold">{copy.doneOf(done.length, total)}</p>
 
-      <section>
-        <h2 className="text-base font-bold">{copy.stillTodo}</h2>
+      <section
+        aria-labelledby="farmer-still-todo"
+        className="rounded-xl border border-border bg-card px-4 py-4"
+      >
+        <h2 id="farmer-still-todo" className="text-base font-bold">
+          {copy.stillTodo}
+        </h2>
         {todo.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">{copy.allDone}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{copy.allDone}</p>
         ) : (
           <Accordion type="single" collapsible className="mt-1">
             {todo.map((item) => (
@@ -77,12 +82,17 @@ export function FarmerTaskPanel({
         )}
       </section>
 
-      <section>
-        <h2 className="text-base font-bold">{copy.alreadyDone}</h2>
+      <section aria-labelledby="farmer-already-done">
+        <h2
+          id="farmer-already-done"
+          className="border-b border-border pb-2 text-base font-bold"
+        >
+          {copy.alreadyDone}
+        </h2>
         {done.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">{copy.stillTodo}.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{copy.stillTodo}.</p>
         ) : (
-          <ul className="mt-2 space-y-3">
+          <ul className="mt-3 space-y-3">
             {done.map((item) => (
               <li key={item.id} className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-act" aria-hidden />

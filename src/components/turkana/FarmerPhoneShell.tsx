@@ -15,6 +15,7 @@ export function FarmerPhoneShell({
   lang = "en",
   onLang,
   speaking = false,
+  action,
 }: {
   children: ReactNode;
   tab: FarmerTab;
@@ -25,6 +26,7 @@ export function FarmerPhoneShell({
   lang?: FarmerLang;
   onLang?: (lang: FarmerLang) => void;
   speaking?: boolean;
+  action?: ReactNode;
 }) {
   const [now, setNow] = useState("");
   const copy = farmerCopy(lang);
@@ -102,7 +104,11 @@ export function FarmerPhoneShell({
           ) : null}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">{children}</main>
+
+        {action ? (
+          <div className="shrink-0 border-t border-border bg-background px-4 py-3">{action}</div>
+        ) : null}
 
         {showNav ? (
           <nav

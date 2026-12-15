@@ -17,8 +17,10 @@ const COPY: Record<
     todo: string;
     alma: string;
     dial: string;
+    situation: string;
     youAre: string;
     youShould: string;
+    gapTitle: string;
     myCrops: string;
     climateHere: string;
     getBetter: string;
@@ -42,8 +44,10 @@ const COPY: Record<
     todo: "To do",
     alma: "Alma",
     dial: "Dial",
+    situation: "What's happening here",
     youAre: "You are here",
     youShould: "You should be",
+    gapTitle: "You are vs you should be",
     myCrops: "Your crops, animals, gear",
     climateHere: "Climate here",
     getBetter: "How to get closer to READY",
@@ -66,8 +70,10 @@ const COPY: Record<
     todo: "Kazi",
     alma: "Alma",
     dial: "Piga",
+    situation: "Nini kinaendelea hapa",
     youAre: "Uko hapa",
     youShould: "Unapaswa kuwa",
+    gapTitle: "Uko hapa na unapaswa kuwa",
     myCrops: "Mazao, wanyama, vifaa vyako",
     climateHere: "Hali ya hewa hapa",
     getBetter: "Jinsi ya kufika READY",
@@ -90,8 +96,10 @@ const COPY: Record<
     todo: "To do",
     alma: "Alma",
     dial: "Dial",
+    situation: "What's happening here",
     youAre: "You are here",
     youShould: "You should be",
+    gapTitle: "You are vs you should be",
     myCrops: "Crops, animals, gear",
     climateHere: "Climate here",
     getBetter: "Toward READY",
@@ -114,8 +122,10 @@ const COPY: Record<
     todo: "Hojii",
     alma: "Alma",
     dial: "Bilbila",
+    situation: "Waan asitti ta'aa jiru",
     youAre: "As jirta",
     youShould: "Tahuun qabda",
+    gapTitle: "As jirta fi tahuun qabda",
     myCrops: "Midhaan, horii, meeshaa",
     climateHere: "Haala qilleensaa",
     getBetter: "Gara READY",
@@ -138,8 +148,10 @@ const COPY: Record<
     todo: "ሥራ",
     alma: "አልማ",
     dial: "ደውል",
+    situation: "እዚህ የሚሆነው",
     youAre: "እዚህ ነህ",
     youShould: "መሆን ያለብህ",
+    gapTitle: "እዚህ ነህ እና መሆን ያለብህ",
     myCrops: "ሰብል፣ እንስሳ፣ መሣሪያ",
     climateHere: "የአየር ሁኔታ",
     getBetter: "ወደ READY",
